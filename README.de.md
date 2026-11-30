@@ -1,6 +1,8 @@
-# NALA-CV-tUnEr (`v2.0.0-nala.6.6.6`) — 100 % Pure Safe Rust & Natives Tri-OS KI-Karriere-Studio (Deutsch)
+<p align="center"><img src="assets/nala-cv-tuner-512.png" alt="NALA-CV-tUnEr Icon" width="140" /></p>
 
-[English](README.md) · **Deutsch** · [Français](README.fr.md) · [Italiano](README.it.md) · [Rumantsch](README.rm.md) · [Caveman 5-Sprachen](docs/CAVEMAN_GUIDE_5LANG.md) · [FAQ](docs/FAQ_5LANG.md) · [Installation](docs/INSTALLER_GUIDE_5LANG.md) · [macOS Gatekeeper](docs/MACOS_GATEKEEPER_UNLOCK.md)
+# NALA-CV-tUnEr (`v2.1.0-nala.6.6.6`) — 100 % Pure Safe Rust & Natives Tri-OS KI-Karriere-Studio (Deutsch)
+
+[English](README.md) · **Deutsch** · [Français](README.fr.md) · [Italiano](README.it.md) · [Rumantsch](README.rm.md) · [Caveman 5-Sprachen](docs/CAVEMAN_GUIDE_5LANG.md) · [FAQ](docs/FAQ_5LANG.md) · [Installation](docs/INSTALLER_GUIDE_5LANG.md) · [macOS Gatekeeper](docs/MACOS_GATEKEEPER_UNLOCK.md) · [⚖️ Haftungsausschluss](docs/LEGAL_DISCLAIMER_5LANG.md) · [📜 Lizenzen](THIRD_PARTY_LICENSES.md)
 
 > **100 % Lokal, 0,0 % Python, 0 externe Crates (`#![forbid(unsafe_code)]`), 0 % Cloud-Zwang:** NALA-CV-tUnEr v2.0 vereint den ursprünglichen NALA-CV-tUnEr, NALA Career-Ops Desktop und Clean-Room REA-Innovationen aus `career-ops v1.40.0` in einem **703 KB Rust-Core** plus nativen OS-Apps für **macOS (Swift 6 AppKit/WKWebView `.dmg`)**, **Ubuntu/Linux (`.deb`)** und **Windows (`.exe`)**.
 

@@ -15,7 +15,7 @@ use std::net::{IpAddr, Ipv4Addr, Ipv6Addr};
 use std::path::{Component, Path, PathBuf};
 use std::time::{SystemTime, UNIX_EPOCH};
 
-pub const VERSION: &str = "2.0.0-nala.6.6.6";
+pub const VERSION: &str = "2.1.0-nala.6.6.6";
 pub const MAX_HTTP_BODY_BYTES: usize = 10 * 1024 * 1024;
 pub const MAX_CONCURRENT_CONNECTIONS: usize = 64;
 pub const HEADER_TOTAL_DEADLINE_SECS: u64 = 5;
@@ -27,7 +27,7 @@ pub const HTTP_SECURITY_HEADERS: &str = concat!(
     "X-Frame-Options: SAMEORIGIN\r\n",
     "Referrer-Policy: no-referrer\r\n",
     "Cross-Origin-Resource-Policy: same-origin\r\n",
-    "X-NALA-Version: 2.0.0-nala.6.6.6\r\n",
+    "X-NALA-Version: 2.1.0-nala.6.6.6\r\n",
     "Content-Security-Policy: default-src 'self' 'unsafe-inline' data: blob:; img-src 'self' data: blob: http://127.0.0.1:* http://localhost:*; connect-src 'self' http://127.0.0.1:* http://localhost:*; frame-ancestors 'self'; base-uri 'self'\r\n"
 );
 
@@ -793,7 +793,7 @@ mod tests {
         assert!(validate_loopback_bind("::1").is_ok());
         assert!(validate_loopback_bind("localhost").is_ok());
         assert!(validate_loopback_bind("0.0.0.0").is_err());
-        assert!(validate_loopback_bind("192.168.1.10").is_err());
+        assert!(validate_loopback_bind("198.51.100.10").is_err());
 
         assert!(validate_api_request(Some("https://attacker.example"), Some("tok"), "tok").is_err());
         assert!(validate_api_request(Some("http://127.0.0.1:18740"), None, "tok").is_err());

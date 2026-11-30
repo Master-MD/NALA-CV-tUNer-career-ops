@@ -20,6 +20,7 @@ const STUDIO_TEMPLATE: &str = r##"<!DOCTYPE html>
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="icon" type="image/png" href="/icon.png">
 <title>NALA-CV-tUnEr v__NALA_VERSION__ · Swiss Precision Career Studio</title>
 <style>
   :root {
@@ -326,13 +327,8 @@ const STUDIO_TEMPLATE: &str = r##"<!DOCTYPE html>
   <aside class="rail">
     <div>
       <div class="brand">
-        <div class="brand-mark" aria-hidden="true">
-          <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
-            <path d="M5 10L6.5 4L10.5 7.5H13.5L17.5 4L19 10C20 12 19.5 16 17 18C15 19.5 9 19.5 7 18C4.5 16 4 12 5 10Z" stroke="#0ea5e9" stroke-width="1.8" stroke-linejoin="round"/>
-            <circle cx="9.5" cy="12.5" r="1.2" fill="#f59e0b"/>
-            <circle cx="14.5" cy="12.5" r="1.2" fill="#f59e0b"/>
-            <path d="M10.8 15.5L12 16.4L13.2 15.5" stroke="#0ea5e9" stroke-width="1.5" stroke-linecap="round"/>
-          </svg>
+        <div class="brand-mark" style="padding:0; overflow:hidden;">
+          <img src="/icon.png" alt="NALA-CV-tUnEr Icon" style="width:36px; height:36px; object-fit:cover; display:block;">
         </div>
         <div>
           <div class="brand-title">NALA-CV-tUnEr</div>
@@ -346,9 +342,9 @@ const STUDIO_TEMPLATE: &str = r##"<!DOCTYPE html>
         <button class="nav-btn" data-view="pipeline"><span data-i18n="nav_pipeline">Pipeline &amp; Portals</span><span class="nav-badge" id="badgeApps">0</span></button>
         <button class="nav-btn" data-view="vault"><span data-i18n="nav_vault">Paperless Vault</span><span class="nav-badge" id="badgeDocs">0</span></button>
         <button class="nav-btn" data-view="interview"><span data-i18n="nav_interview">Interview &amp; Coach</span></button>
-        <button class="nav-btn" data-view="photo"><span data-i18n="nav_photo">Photo Tuner</span></button>
-        <button class="nav-btn" data-view="hal"><span data-i18n="nav_hal">HAL &amp; LLM-Fit</span></button>
-        <button class="nav-btn" data-view="dream"><span data-i18n="nav_dream">Dream / REA / RSI</span><span class="nav-badge">2-Click</span></button>
+        <button class="nav-btn" data-view="photo"><span data-i18n="nav_photo">Photo-tUnEr (NALA-iMaGe)</span></button>
+        <button class="nav-btn" data-view="hal"><span data-i18n="nav_hal">Settings &amp; HAL</span></button>
+        <button class="nav-btn" id="navDreamBtn" data-view="dream" style="display:none;"><span data-i18n="nav_dream">Dream / REA / RSI</span><span class="nav-badge urgent">LAB BETA</span></button>
       </nav>
     </div>
 
@@ -377,8 +373,9 @@ const STUDIO_TEMPLATE: &str = r##"<!DOCTYPE html>
         <input type="checkbox" id="chkAdhd">
       </label>
 
+      <button class="btn" style="padding:6px 8px; font-size:11.5px; text-align:left;" onclick="openLegalModal()">⚖️ Haftungsausschluss &amp; Lizenzen</button>
       <div style="font-size:11px; color:var(--ink-muted); line-height:1.35;">
-        Rust Safe Core · 127.0.0.1-Only<br>CVE-2026-88061 · GHSA-rm8h
+        Rust Safe Core · 127.0.0.1-Only<br>MIT "AS IS" · Dev/Lab: <span id="lblDevFooter">OFF</span>
       </div>
     </div>
   </aside>
@@ -577,25 +574,64 @@ Notes: Please keep camera on. No AI tools during the live architecture exercise.
         </div>
       </section>
 
-      <!-- 6. PHOTO TUNER -->
+      <!-- 6. PHOTO-TUNER (NALA-iMaGe / ComfyUI Local-First + Tri-OS Wizard) -->
       <section class="view" id="view-photo">
-        <div class="pane">
-          <div class="pane-head"><h2 class="pane-title">AI Profile Photo Tuner (Lokales ComfyUI :8188 / :7860 — 0 % Cloud)</h2></div>
-          <p style="margin:0; color:var(--ink-secondary);">Verbindet sich ausschliesslich lokal mit deinem ComfyUI-Endpunkt. Es werden niemals Porträtbilder an externe Cloud-Server gesendet.</p>
+        <div class="pane" style="margin-bottom:16px;">
+          <div class="pane-head">
+            <h2 class="pane-title">NALA-iMaGe / Photo-tUnEr (ComfyUI Local-First · 0 % Cloud)</h2>
+            <span class="tag tag-warn" id="photoStatusTag">Scanning…</span>
+          </div>
+          <p id="photoSummary" style="margin:0; color:var(--ink-secondary);">Prüfe zuerst lokales ComfyUI (127.0.0.1:8188 / :7860) oder verbundene NALA-OS / NALA-bRaiN MCP-Brücke…</p>
           <div class="btn-group">
             <select id="selPhotoPreset">
               <option value="Tech Founder">Tech Founder (Soft Rim Light, Slate Backdrop)</option>
               <option value="Corporate Navy">Corporate Navy (Swiss Banking / Executive)</option>
               <option value="Studio Gray">Studio Gray (Neutral Editorial Portrait)</option>
             </select>
-            <button class="btn btn-primary" onclick="checkComfyPhoto()">ComfyUI-Status &amp; Workflow prüfen</button>
+            <button class="btn btn-primary" onclick="checkComfyPhoto()">Verbindung &amp; Workflow prüfen</button>
           </div>
-          <pre class="output-pre" id="outPhoto">Klicke auf "ComfyUI-Status & Workflow prüfen", um den lokalen Portrait-Server auf 127.0.0.1:8188 / :7860 zu testen.</pre>
+          <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:6px;">
+            <div>
+              <label style="display:block; font-size:11.5px; color:var(--ink-muted); margin-bottom:4px;">Opt-In ComfyUI Endpoint (z.B. http://127.0.0.1:8188 oder NALA-OS)</label>
+              <input type="url" id="inComfyUrl" style="width:100%;" placeholder="Leer = Auto-Scan 127.0.0.1:8188 / :7860">
+            </div>
+            <div>
+              <label style="display:block; font-size:11.5px; color:var(--ink-muted); margin-bottom:4px;">Opt-In NALA-bRaiN MCP Bridge URL</label>
+              <input type="url" id="inBrainMcpUrl" style="width:100%;" placeholder="Leer = Standalone (kein NALA-bRaiN erforderlich)">
+            </div>
+          </div>
+          <div class="btn-group">
+            <button class="btn btn-emerald" onclick="saveBridgeEndpoints()">Verbindung speichern</button>
+          </div>
+          <pre class="output-pre" id="outPhoto">Lade Photo-tUnEr / ComfyUI Status…</pre>
+        </div>
+
+        <div class="pane" id="photoWizardPane">
+          <div class="pane-head">
+            <h2 class="pane-title" id="photoWizardTitle">Tri-OS ComfyUI Setup-Wizard (Optional für lokale Standalone-Installation)</h2>
+            <span class="tag tag-ok" id="photoWizardOs">Auto-OS</span>
+          </div>
+          <p id="photoHwAdvice" style="margin:0; font-size:12.5px; color:var(--ink-secondary);"></p>
+          <pre class="output-pre" id="photoWizardSteps"></pre>
         </div>
       </section>
 
-      <!-- 7. HAL & LLM-FIT -->
+      <!-- 7. SETTINGS, DEVELOPER/LAB BETA GATE & HAL -->
       <section class="view" id="view-hal">
+        <div class="pane" style="margin-bottom:16px; border-color: rgba(245, 158, 11, 0.35);">
+          <div class="pane-head">
+            <h2 class="pane-title">🧪 Developer / Lab (BETA) Modus — Dreams &amp; RSI Steuerung</h2>
+            <span class="tag tag-warn" id="devStatusBadge">STANDARD: OFF</span>
+          </div>
+          <p style="margin:0; font-size:12.5px; color:var(--ink-secondary);">
+            <strong>Wichtig (Lab / Beta):</strong> Die experimentellen <code>Dream / REA / RSI</code> Funktionen und Multi-IDE-Prompts sind bei der Standardinstallation bewusst <strong>deaktiviert (OFF)</strong>. Aktiviere diesen Modus nur als Entwickler/Power-User — experimentelle Labor-Funktionen erfolgen strikt <strong>auf eigene Verantwortung ohne Gewährleistung</strong>.
+          </p>
+          <label style="display:flex; align-items:center; gap:10px; cursor:pointer; font-size:13px; font-weight:600;">
+            <input type="checkbox" id="chkDevMode">
+            <span>Developer / Lab (BETA) aktivieren — Ich verstehe, dass Dreams experimentell sind (Nutzung auf eigenes Risiko)</span>
+          </label>
+        </div>
+
         <div class="pane">
           <div class="pane-head">
             <h2 class="pane-title">NALA-HAL Hardware, LLM-Fit &amp; Betriebsmodus</h2>
@@ -651,6 +687,26 @@ Notes: Please keep camera on. No AI tools during the live architecture exercise.
     </main>
   </div>
 </div>
+
+<!-- Accessible Native Legal Disclaimer & MIT/Trademark Notice Dialog -->
+<dialog id="legalDialog" style="max-width:640px;">
+  <div style="display:flex; align-items:center; gap:12px; margin-bottom:12px;">
+    <img src="/icon.png" alt="NALA-CV-tUnEr" style="width:42px; height:42px; border-radius:9px;">
+    <div>
+      <h3 style="margin:0; font-size:16px;">⚖️ Haftungsausschluss, Lab/Beta-Hinweis &amp; Lizenzen</h3>
+      <div style="font-size:12px; color:var(--ink-muted);">NALA-CV-tUnEr v__NALA_VERSION__ · MIT License ("AS IS")</div>
+    </div>
+  </div>
+  <div style="font-size:12.5px; color:var(--ink-secondary); line-height:1.55; max-height:52vh; overflow-y:auto; padding-right:6px;">
+    <p><strong>1. Haftungsausschluss &amp; keine Erfolgsgarantie (DE / EN / FR / IT / RM):</strong> Diese lokale Software ist ein Assistenz-Tool unter der <strong>MIT-Lizenz („AS IS“ — ohne jegliche Gewährleistung)</strong>. Es gibt <strong>keinerlei Garantie</strong> auf Vorstellungsgespräche, Jobangebote, ATS-Ergebnisse oder Lohnverhandlungen. Die Autoren haften nicht für direkte oder indirekte Schäden, abgelehnte Bewerbungen, Datenverlust oder Plattform-Sperrungen. <strong>Die Nutzung erfolgt vollständig auf eigene Verantwortung und Gefahr.</strong></p>
+    <p><strong>2. Prüfpflicht (Human-in-the-Loop):</strong> KI-Modelle und Heuristiken können Fehler machen. Du bist zu 100 % selbst verantwortlich, jeden Lebenslauf und jedes Anschreiben vor dem manuellen Versand zu prüfen.</p>
+    <p><strong>3. Lab / Beta &amp; Developer-Modus:</strong> Experimentelle Funktionen wie <code>Dream / REA / RSI</code> sind standardmässig <strong>deaktiviert (Developer = OFF)</strong> und werden nur bei expliziter Aktivierung als Beta/Lab-Feature auf eigenes Risiko freigeschaltet.</p>
+    <p><strong>4. Lizenzen &amp; Markenabgrenzung (<code>THIRD_PARTY_LICENSES.md</code>):</strong> <code>NALA-CV-tUnEr</code> ist eine eigenständige Pure-Safe-Rust- &amp; Native-OS-Applikation (0 externe Rust-Crates, 0 % Python) von Master-MD / NoFoCuS Digital Works (MIT). Clean-Room-Konzeptinspirationen aus <code>career-ops</code> (Copyright Santiago Fernández de Valderrama / <code>career-ops-hq</code>, MIT-Lizenz) werden sauber gemäss MIT-Lizenz &amp; Upstream-<code>TRADEMARK.md</code> attribuiert; es besteht keine offizielle Partnerschaft oder Marken-Empfehlung durch <code>career-ops-hq</code>.</p>
+  </div>
+  <div style="display:flex; justify-content:flex-end; gap:10px; margin-top:16px;">
+    <button class="btn btn-primary" onclick="acceptLegalDisclaimer()">Verstanden &amp; Akzeptieren (Auf eigene Verantwortung nutzen)</button>
+  </div>
+</dialog>
 
 <!-- Accessible Native 2-Click Confirmation Dialog -->
 <dialog id="twoClickDialog">
@@ -965,15 +1021,94 @@ async function loadHal() {
 }
 
 async function checkComfyPhoto() {
-  const data = await apiFetch("/api/hal/scan");
-  const c = (data.services || []).filter(s => s.id.startsWith("comfyui"));
+  const data = await apiFetch("/api/photo/status");
+  const tag = document.getElementById("photoStatusTag");
+  tag.textContent = data.connected ? "CONNECTED (" + data.mode + ")" : "STANDALONE (OPTIONAL)";
+  tag.className = "tag " + (data.connected ? "tag-ok" : "tag-warn");
+  document.getElementById("photoSummary").textContent = data.summary || "";
+  document.getElementById("photoHwAdvice").textContent = data.hardware_advice || "";
+  if (data.wizard) {
+    document.getElementById("photoWizardOs").textContent = data.wizard.os || "";
+    document.getElementById("photoWizardTitle").textContent = data.wizard.title || "";
+    document.getElementById("photoWizardSteps").textContent = data.wizard.steps || "";
+  }
   const preset = document.getElementById("selPhotoPreset").value;
   document.getElementById("outPhoto").textContent =
-    `Preset: ${preset}\nLocal ComfyUI Probes (127.0.0.1 only):\n` + JSON.stringify(c, null, 2);
+    `Preset: ${preset}\nActive Endpoint: ${data.active_endpoint || "(none — standalone)"}\n` +
+    JSON.stringify(data, null, 2);
+}
+
+async function saveBridgeEndpoints() {
+  const comfyui_endpoint = document.getElementById("inComfyUrl").value.trim();
+  const nala_brain_mcp_url = document.getElementById("inBrainMcpUrl").value.trim();
+  const res = await apiFetch("/api/settings", {
+    method: "POST",
+    body: JSON.stringify({ comfyui_endpoint, nala_brain_mcp_url })
+  });
+  if (!res.ok) {
+    document.getElementById("outPhoto").textContent = "Fehler (sHeriFF Guard): " + (res.error || "invalid URL");
+    return;
+  }
+  checkComfyPhoto();
+}
+
+let SETTINGS_STATE = { developer_mode: false, legal_accepted: false };
+
+function applySettingsUi(cfg) {
+  SETTINGS_STATE = cfg;
+  const devOn = Boolean(cfg.developer_mode);
+  document.getElementById("chkDevMode").checked = devOn;
+  document.getElementById("navDreamBtn").style.display = devOn ? "flex" : "none";
+  document.getElementById("devStatusBadge").textContent = devOn ? "LAB / BETA: ON" : "STANDARD: OFF";
+  document.getElementById("devStatusBadge").className = "tag " + (devOn ? "tag-bad" : "tag-ok");
+  document.getElementById("lblDevFooter").textContent = devOn ? "BETA ON" : "OFF";
+  if (cfg.comfyui_endpoint) document.getElementById("inComfyUrl").value = cfg.comfyui_endpoint;
+  if (cfg.nala_brain_mcp_url) document.getElementById("inBrainMcpUrl").value = cfg.nala_brain_mcp_url;
+  if (devOn) {
+    loadDreamMatrix();
+  } else {
+    const activeView = document.querySelector(".view.active");
+    if (activeView && activeView.id === "view-dream") switchView("studio");
+  }
+  if (!cfg.legal_accepted) openLegalModal();
+}
+
+async function loadSettings() {
+  const cfg = await apiFetch("/api/settings");
+  applySettingsUi(cfg);
+}
+
+document.getElementById("chkDevMode").addEventListener("change", async e => {
+  const want = e.target.checked;
+  if (want) {
+    const ok = confirm("LAB / BETA WARNUNG:\nDream / REA / RSI ist ein experimenteller Entwickler-Modus. Nutzung erfolgt strikt auf eigene Verantwortung ohne Haftung.\n\nDeveloper-Modus jetzt aktivieren?");
+    if (!ok) { e.target.checked = false; return; }
+  }
+  const cfg = await apiFetch("/api/settings", {
+    method: "POST",
+    body: JSON.stringify({ developer_mode: want })
+  });
+  applySettingsUi(cfg);
+});
+
+function openLegalModal() {
+  const dlg = document.getElementById("legalDialog");
+  if (!dlg.open) dlg.showModal();
+}
+
+async function acceptLegalDisclaimer() {
+  const cfg = await apiFetch("/api/settings", {
+    method: "POST",
+    body: JSON.stringify({ legal_accepted: true })
+  });
+  SETTINGS_STATE = cfg;
+  document.getElementById("legalDialog").close();
 }
 
 async function loadDreamMatrix() {
+  if (!SETTINGS_STATE.developer_mode) return;
   const data = await apiFetch("/api/dream/matrix");
+  if (!data.ok) return;
   document.getElementById("tblDream").innerHTML = (data.proposals || []).map(p => `
     <tr>
       <td><code>${esc(p.id)}</code><br><span style="font-size:11px;color:var(--ink-muted);">${esc(p.wave)}</span></td>
@@ -1036,10 +1171,11 @@ function esc(s) {
 }
 
 updateWordCount();
+loadSettings();
 loadHal();
 loadVault();
 loadTracker();
-loadDreamMatrix();
+checkComfyPhoto();
 </script>
 </body>
 </html>

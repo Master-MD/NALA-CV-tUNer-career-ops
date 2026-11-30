@@ -132,7 +132,7 @@ mod tests {
         assert!(validate_loopback_bind("::1").is_ok());
         assert!(validate_loopback_bind("localhost").is_ok());
         assert!(validate_loopback_bind("0.0.0.0").is_err());
-        assert!(validate_loopback_bind("192.168.1.10").is_err());
+        assert!(validate_loopback_bind("198.51.100.10").is_err());
 
         assert!(validate_api_request(Some("https://attacker.com"), Some("secret"), "secret").is_err());
         assert!(validate_api_request(Some("http://127.0.0.1:8080"), None, "secret").is_err());

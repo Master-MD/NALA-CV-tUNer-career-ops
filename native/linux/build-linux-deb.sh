@@ -14,13 +14,16 @@ BIN="$ROOT/target/release/nala-cv-tuner-rs"
 "$BIN" selftest
 
 rm -rf "$STAGE"
-mkdir -p "$STAGE/DEBIAN" "$STAGE/usr/bin" "$STAGE/usr/share/applications" "$STAGE/usr/share/doc/nala-cv-tuner"
+mkdir -p "$STAGE/DEBIAN" "$STAGE/usr/bin" "$STAGE/usr/share/applications" "$STAGE/usr/share/icons/hicolor/256x256/apps" "$STAGE/usr/share/doc/nala-cv-tuner"
 
 cp "$BIN" "$STAGE/usr/bin/nala-cv-tuner-rs"
 cp "$ROOT/native/linux/nala-cv-tuner-launch.sh" "$STAGE/usr/bin/nala-cv-tuner-launch"
 chmod 0755 "$STAGE/usr/bin/nala-cv-tuner-rs" "$STAGE/usr/bin/nala-cv-tuner-launch"
 cp "$ROOT/native/linux/nala-cv-tuner.desktop" "$STAGE/usr/share/applications/nala-cv-tuner.desktop"
-cp "$ROOT/LICENSE" "$STAGE/usr/share/doc/nala-cv-tuner/LICENSE"
+if [ -f "$ROOT/native/linux/nala-cv-tuner-256.png" ]; then
+  cp "$ROOT/native/linux/nala-cv-tuner-256.png" "$STAGE/usr/share/icons/hicolor/256x256/apps/nala-cv-tuner.png"
+fi
+cp "$ROOT/LICENSE" "$ROOT/THIRD_PARTY_LICENSES.md" "$STAGE/usr/share/doc/nala-cv-tuner/"
 
 cat > "$STAGE/DEBIAN/control" <<EOF
 Package: nala-cv-tuner

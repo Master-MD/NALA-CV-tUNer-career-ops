@@ -15,6 +15,9 @@ echo "=== [1/4] Building Pure Safe Rust Core (nala-cv-tuner-rs v${VERSION}) ==="
 echo "=== [2/4] Compiling Native Swift 6 AppKit + WKWebView Shell ==="
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 cp "$ROOT/native/macos/Info.plist" "$APP/Contents/Info.plist"
+if [ -f "$ROOT/native/macos/AppIcon.icns" ]; then
+  cp "$ROOT/native/macos/AppIcon.icns" "$APP/Contents/Resources/AppIcon.icns"
+fi
 cp "$ROOT/target/release/nala-cv-tuner-rs" "$APP/Contents/MacOS/nala-cv-tuner-rs"
 chmod +x "$APP/Contents/MacOS/nala-cv-tuner-rs"
 

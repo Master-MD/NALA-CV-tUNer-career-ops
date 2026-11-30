@@ -1,6 +1,6 @@
 [package]
 name = "nala-cv-tuner-rs"
-version = "2.0.0-nala.6.6.6"
+version = "2.1.0-nala.6.6.6"
 edition = "2024"
 license = "MIT"
 authors = ["Master-MD / NoFoCuS Digital Works (NALA-OS Engineering)"]

@@ -97,7 +97,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate {
             backing: .buffered,
             defer: false
         )
-        window.title = "NALA-CV-tUnEr v2.0.0-nala.6.6.6 · Swiss Precision Career Studio"
+        window.title = "NALA-CV-tUnEr v2.1.0-nala.6.6.6 · Swiss Precision Career Studio"
         window.titlebarAppearsTransparent = false
         window.appearance = NSAppearance(named: .darkAqua)
         window.minSize = NSSize(width: 960, height: 640)

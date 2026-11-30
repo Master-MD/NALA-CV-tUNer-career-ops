@@ -1,6 +1,8 @@
-# NALA-CV-tUnEr (`v2.0.0-nala.6.6.6`) — Studio Carrière IA 100 % Pure Safe Rust & Natif Tri-OS (Français)
+<p align="center"><img src="assets/nala-cv-tuner-512.png" alt="NALA-CV-tUnEr Icon" width="140" /></p>
 
-[English](README.md) · [Deutsch](README.de.md) · **Français** · [Italiano](README.it.md) · [Rumantsch](README.rm.md) · [Guide Caveman 5 Langues](docs/CAVEMAN_GUIDE_5LANG.md) · [FAQ](docs/FAQ_5LANG.md) · [Installation](docs/INSTALLER_GUIDE_5LANG.md)
+# NALA-CV-tUnEr (`v2.1.0-nala.6.6.6`) — Studio Carrière IA 100 % Pure Safe Rust & Natif Tri-OS (Français)
+
+[English](README.md) · [Deutsch](README.de.md) · **Français** · [Italiano](README.it.md) · [Rumantsch](README.rm.md) · [Guide Caveman 5 Langues](docs/CAVEMAN_GUIDE_5LANG.md) · [FAQ](docs/FAQ_5LANG.md) · [Installation](docs/INSTALLER_GUIDE_5LANG.md) · [⚖️ Clause de Non-Responsabilité](docs/LEGAL_DISCLAIMER_5LANG.md) · [📜 Licences](THIRD_PARTY_LICENSES.md)
 
 > **100 % Local, 0,0 % Python, 0 crate externe (`#![forbid(unsafe_code)]`), 0 % Cloud obligatoire :** Un cœur Rust ultra-rapide de **703 Ko** couplé à des applications natives **macOS (Swift 6 `.dmg`)**, **Ubuntu/Linux (`.deb`)** et **Windows (`.exe`)**.
 

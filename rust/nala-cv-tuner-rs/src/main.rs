@@ -16,6 +16,7 @@ mod mcp;
 mod rsi_dream;
 mod security;
 mod server;
+mod settings;
 mod tracker;
 mod ui_html;
 mod vault;

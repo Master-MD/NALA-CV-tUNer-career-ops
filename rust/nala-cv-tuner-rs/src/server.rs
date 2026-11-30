@@ -26,12 +26,17 @@ use crate::security::{
     extract_json_str, json_esc, now_unix, validate_json_bounds, validate_loopback_bind,
     validate_loopback_origin,
 };
+use crate::settings::{
+    build_photo_tuner_status_json, load_settings, save_settings, settings_to_json,
+};
 use crate::tracker::{
     ApplicationEntry, load_tracker, record_debrief, scan_public_ats_board, tracker_to_json,
     upsert_and_dedup,
 };
 use crate::ui_html::render_studio_html;
 use crate::vault::{ingest_document, load_vault, search_evidence, vault_list_to_json};
+
+const APP_ICON_PNG: &[u8] = include_bytes!("../assets/nala-cv-tuner-128.png");
 use std::io::{Read, Write};
 use std::net::{TcpListener, TcpStream};
 use std::path::PathBuf;
@@ -272,6 +277,51 @@ fn handle_connection(mut stream: TcpStream, state: &ServerState) -> std::io::Res
                 .unwrap_or_default();
             let html = render_studio_html(&tok);
             write_html(&mut stream, &html)
+        }
+        ("GET", "/icon.png") | ("GET", "/favicon.ico") => {
+            let hdr = format!(
+                "HTTP/1.1 200 OK\r\nContent-Type: image/png\r\nContent-Length: {}\r\nCache-Control: public, max-age=86400\r\n{}Connection: close\r\n\r\n",
+                APP_ICON_PNG.len(),
+                HTTP_SECURITY_HEADERS
+            );
+            stream.write_all(hdr.as_bytes())?;
+            stream.write_all(APP_ICON_PNG)
+        }
+        ("GET", "/api/settings") => {
+            let cfg = load_settings(&state.data_dir);
+            write_json(&mut stream, "200 OK", &settings_to_json(&cfg), None)
+        }
+        ("POST", "/api/settings") => {
+            let mut cfg = load_settings(&state.data_dir);
+            if let Some(d) = extract_json_bool(&body_str, "developer_mode") {
+                cfg.developer_mode = d;
+            }
+            if let Some(l) = extract_json_bool(&body_str, "legal_accepted") {
+                cfg.legal_accepted = l;
+            }
+            if body_str.contains("\"comfyui_endpoint\"") {
+                cfg.comfyui_endpoint = extract_json_str(&body_str, "comfyui_endpoint");
+            }
+            if body_str.contains("\"nala_brain_mcp_url\"") {
+                cfg.nala_brain_mcp_url = extract_json_str(&body_str, "nala_brain_mcp_url");
+            }
+            let om = extract_json_str(&body_str, "operating_mode");
+            if !om.is_empty() {
+                cfg.operating_mode = om;
+            }
+            match save_settings(&state.data_dir, &cfg) {
+                Ok(()) => write_json(&mut stream, "200 OK", &settings_to_json(&cfg), next_csrf.as_deref()),
+                Err(e) => write_json(
+                    &mut stream,
+                    "400 Bad Request",
+                    &format!("{{\"ok\":false,\"error\":\"{}\"}}", json_esc(&e)),
+                    next_csrf.as_deref(),
+                ),
+            }
+        }
+        ("GET", "/api/photo/status") => {
+            let cfg = load_settings(&state.data_dir);
+            write_json(&mut stream, "200 OK", &build_photo_tuner_status_json(&cfg), None)
         }
         ("GET", "/health") => {
             let js = format!(
@@ -573,9 +623,28 @@ fn handle_connection(mut stream: TcpStream, state: &ServerState) -> std::io::Res
             }
         }
         ("GET", "/api/dream/matrix") => {
+            let cfg = load_settings(&state.data_dir);
+            if !cfg.developer_mode {
+                return write_json(
+                    &mut stream,
+                    "403 Forbidden",
+                    "{\"ok\":false,\"error\":\"DEVELOPER_MODE_REQUIRED\",\"developer_mode\":false,\"message\":\"Dream / REA / RSI ist standardmaessig deaktiviert (Lab/Beta). Aktiviere 'Developer / Lab (BETA)' explizit in den Einstellungen auf eigene Verantwortung.\"}",
+                    None,
+                );
+            }
             write_json(&mut stream, "200 OK", &dream_matrix_to_json(), None)
         }
         ("POST", "/api/dream/arm") => {
+            let cfg = load_settings(&state.data_dir);
+            if !cfg.developer_mode {
+                state.blocked_security_events.fetch_add(1, Ordering::Relaxed);
+                return write_json(
+                    &mut stream,
+                    "403 Forbidden",
+                    "{\"ok\":false,\"error\":\"DEVELOPER_MODE_REQUIRED\"}",
+                    next_csrf.as_deref(),
+                );
+            }
             let pid = extract_json_str(&body_str, "proposal_id");
             let ide = extract_json_str(&body_str, "ide");
             let armed = arm_two_click(if pid.is_empty() { "CV-RSI-01" } else { &pid }, if ide.is_empty() { "antigravity" } else { &ide });
@@ -595,6 +664,16 @@ fn handle_connection(mut stream: TcpStream, state: &ServerState) -> std::io::Res
             )
         }
         ("POST", "/api/dream/execute") => {
+            let cfg = load_settings(&state.data_dir);
+            if !cfg.developer_mode {
+                state.blocked_security_events.fetch_add(1, Ordering::Relaxed);
+                return write_json(
+                    &mut stream,
+                    "403 Forbidden",
+                    "{\"ok\":false,\"error\":\"DEVELOPER_MODE_REQUIRED\"}",
+                    next_csrf.as_deref(),
+                );
+            }
             let pid = extract_json_str(&body_str, "proposal_id");
             let arm_tok = extract_json_str(&body_str, "arm_token");
             let confirm = extract_json_str(&body_str, "confirm");
@@ -644,6 +723,16 @@ fn handle_connection(mut stream: TcpStream, state: &ServerState) -> std::io::Res
             }
         }
         ("POST", "/api/dream/prompt") => {
+            let cfg = load_settings(&state.data_dir);
+            if !cfg.developer_mode {
+                state.blocked_security_events.fetch_add(1, Ordering::Relaxed);
+                return write_json(
+                    &mut stream,
+                    "403 Forbidden",
+                    "{\"ok\":false,\"error\":\"DEVELOPER_MODE_REQUIRED\"}",
+                    next_csrf.as_deref(),
+                );
+            }
             let pid = extract_json_str(&body_str, "proposal_id");
             let ide = extract_json_str(&body_str, "ide");
             let prompt = compile_multi_ide_prompt(

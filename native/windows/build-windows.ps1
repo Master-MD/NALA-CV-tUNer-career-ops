@@ -12,14 +12,17 @@ $Bin = Join-Path $Root "target\release\nala-cv-tuner-rs.exe"
 & $Bin selftest
 Copy-Item $Bin (Join-Path $Dist "nala-cv-tuner-rs.exe") -Force
 
-# Compile lightweight native Windows GUI launcher via built-in .NET csc.exe (zero extra downloads)
+# Compile lightweight native Windows GUI launcher with embedded NALA-CV-tUnEr.ico via built-in .NET csc.exe
 $Csc = "C:\Windows\Microsoft.NET\Framework64\v4.0.30319\csc.exe"
+$Ico = Join-Path $Root "native\windows\NALA-CV-tUnEr.ico"
 if (Test-Path $Csc) {
-    & $Csc /nologo /target:winexe /optimize+ /reference:System.Net.Http.dll `
+    $IcoArg = if (Test-Path $Ico) { "/win32icon:$Ico" } else { "" }
+    & $Csc /nologo /target:winexe /optimize+ $IcoArg /reference:System.Net.Http.dll `
         /out:(Join-Path $Dist "NALA-CV-tUnEr.exe") `
         (Join-Path $Root "native\windows\NalaCvTunerLauncher.cs")
 }
 Copy-Item (Join-Path $Root "LICENSE") $Dist -Force
+Copy-Item (Join-Path $Root "THIRD_PARTY_LICENSES.md") $Dist -Force
 Copy-Item (Join-Path $Root "README.md") $Dist -Force
 
 $Zip = Join-Path $Root ("dist\NALA-CV-tUnEr-v" + $Version + "-windows-x86_64.zip")
