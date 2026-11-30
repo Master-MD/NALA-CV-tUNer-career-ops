@@ -7,7 +7,7 @@ We have successfully built, packaged, and deployed **NALA Career-Ops Desktop** (
 ## 🛠️ Changes Implemented
 
 ### 1. Automation & Auto-Setup
-*   **[setup-all.mjs](setup-all.mjs):** A master installer that runs `npm install`, copies template configuration files with safe mock values, installs the git pre-commit hook, and scans the local host and network IPs (e.g., `192.168.1.41`) for active services (Ollama, ComfyUI, Qdrant, NALA MCP).
+*   **[setup-all.mjs](setup-all.mjs):** A master installer that runs `npm install`, copies template configuration files with safe mock values, installs the git pre-commit hook, and scans the local host and network IPs (e.g., `127.0.0.1 (opt-in NALA_BRAIN_HOST)`) for active services (Ollama, ComfyUI, Qdrant, NALA MCP).
 *   **[scripts/privacy-check.mjs](scripts/privacy-check.mjs):** Staged Git files scanner (R3 protocol) that prevents committing sensitive information (names, emails, phone numbers, or absolute paths) to GitHub. It uses base64-obfuscated terms to avoid self-triggering.
 
 ### 2. Client-Side Scanner & Wizard

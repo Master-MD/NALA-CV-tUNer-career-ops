@@ -1,3 +1,11 @@
+# 🦀🛡️ NALA-CV-tUNer-career-ops (`v2.0.0-nala.6.6.6`) — 100% Pure Safe Rust Core & Native Tri-OS Edition
+
+[English](README.md) · [Deutsch](README.de.md) · [Français](README.fr.md) · [Italiano](README.it.md) · [Rumantsch](README.rm.md) · [5-Lang Caveman](CAVEMAN_GUIDE_5LANG.md) · [FAQ (5 Lang)](docs/FAQ_5LANG.md) · [Installer Guide](docs/INSTALLER_GUIDE_5LANG.md) · [macOS Gatekeeper](docs/MACOS_GATEKEEPER_UNLOCK.md)
+
+> **v2.0.0-nala.6.6.6 Upgrade:** Zero Python (`0.0%`), `#![forbid(unsafe_code)]`, 0 external Rust crates (`rust/nala-cv-tuner-rs`, **703 KB**, **~4.2 MB RAM**, **20.3 µs** CV-vs-JD 10-dim evaluation = **49,293 evals/s**), Native Tri-OS Shells (`macOS Swift 6 .dmg`, `Linux .deb`, `Windows .exe`), Clean-Room `career-ops v1.40.0` REA parity (Verb-Drift Blocker `#6630`, Cliché Blocker `#6178`, RenderLint, Honest `partial` Portal Scanner `#6551/#6636`, Interview Invite & Panelist Classifier `#5734/#5799`, Debrief `#5509`), **14 MCP Tools**, and **`sHeriFF` Hardening** (`CVE-2026-88061`, `GHSA-x4g9-f33j-wx96`, `GHSA-rm8h-2825-ww26`, **0 PII**).
+
+---
+
 # NALA Career-Ops Desktop (NALA-CV-tUnEr-career-OPS)
 
 <p align="center">

@@ -1,0 +1,29 @@
+# Builds 100% Pure Safe Rust + Native Windows Launcher ZIP (Zero Python, Zero Electron)
+$ErrorActionPreference = "Stop"
+$Root = Resolve-Path (Join-Path $PSScriptRoot "..\..")
+$Version = (Get-Content (Join-Path $Root "VERSION") -Raw).Trim()
+$Dist = Join-Path $Root "dist\win-x64"
+New-Item -ItemType Directory -Force -Path $Dist | Out-Null
+
+Push-Location $Root
+cargo test
+cargo build --release
+$Bin = Join-Path $Root "target\release\nala-cv-tuner-rs.exe"
+& $Bin selftest
+Copy-Item $Bin (Join-Path $Dist "nala-cv-tuner-rs.exe") -Force
+
+# Compile lightweight native Windows GUI launcher via built-in .NET csc.exe (zero extra downloads)
+$Csc = "C:\Windows\Microsoft.NET\Framework64\v4.0.30319\csc.exe"
+if (Test-Path $Csc) {
+    & $Csc /nologo /target:winexe /optimize+ /reference:System.Net.Http.dll `
+        /out:(Join-Path $Dist "NALA-CV-tUnEr.exe") `
+        (Join-Path $Root "native\windows\NalaCvTunerLauncher.cs")
+}
+Copy-Item (Join-Path $Root "LICENSE") $Dist -Force
+Copy-Item (Join-Path $Root "README.md") $Dist -Force
+
+$Zip = Join-Path $Root ("dist\NALA-CV-tUnEr-v" + $Version + "-windows-x86_64.zip")
+if (Test-Path $Zip) { Remove-Item $Zip -Force }
+Compress-Archive -Path (Join-Path $Dist "*") -DestinationPath $Zip
+Get-FileHash $Zip -Algorithm SHA256
+Pop-Location

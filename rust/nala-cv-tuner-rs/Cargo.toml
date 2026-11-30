@@ -1,0 +1,27 @@
+[package]
+name = "nala-cv-tuner-rs"
+version = "2.0.0-nala.6.6.6"
+edition = "2024"
+license = "MIT"
+authors = ["Master-MD / NoFoCuS Digital Works (NALA-OS Engineering)"]
+description = "100% Pure Safe Rust (#![forbid(unsafe_code)], 0 crates, 0.0% Python) Local-First AI Career OS & CV-Tuner: Evidence-Lock Vault, 10-Dim A-F Scorer, Verb-Drift & Cliché Blocker, RenderLint, HR-Risk Radar, Invite Analyzer, 14-Tool MCP Server, CVE-2026-88061/GHSA-x4g9/GHSA-rm8h Hardening, 5-Lang AAA UI & 2-Click Dream/REA/RSI Evolution"
+repository = "https://github.com/Master-MD/NALA-CV-tUnEr"
+readme = "README.md"
+keywords = ["career-ops", "cv-tuner", "rust", "mcp", "privacy-first"]
+categories = ["command-line-utilities", "text-processing"]
+
+[[bin]]
+name = "nala-cv-tuner-rs"
+path = "src/main.rs"
+
+[dependencies]
+# 100% Pure Rust Standard Library — 0 external crate supply-chain risk,
+# #![forbid(unsafe_code)], 0.0% Python, instant Tri-OS compilation
+# (macOS arm64/x86_64, Linux x86_64/arm64, Windows x86_64).
+
+[profile.release]
+opt-level = 3
+lto = "fat"
+codegen-units = 1
+panic = "abort"
+strip = true

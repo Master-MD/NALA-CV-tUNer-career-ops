@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=NALA-CV-tUnEr
+GenericName=Local-First AI Career Studio
+Comment=100% Pure Safe Rust (0% Python) CV-Tuner, Evidence-Lock Vault & Career-Ops Studio
+Exec=/usr/bin/nala-cv-tuner-launch
+Icon=utilities-terminal
+Terminal=false
+Categories=Office;Development;Utility;
+StartupNotify=true

@@ -209,7 +209,7 @@ function checkPort(port, host) {
 }
 
 async function runPortScan() {
-  const hosts = ['127.0.0.1', '192.168.1.41']; // Local and Nala-Brain
+  const hosts = ['127.0.0.1', process.env.NALA_BRAIN_HOST || '127.0.0.1']; // Local and Nala-Brain
   const ports = {
     11434: 'Ollama (GPU0)',
     11435: 'Ollama (GPU1)',
