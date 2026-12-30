@@ -71,17 +71,39 @@ pub fn extract_text_zero_python(filename: &str, bytes: &[u8]) -> String {
         return strip_rtf_controls(&String::from_utf8_lossy(bytes));
     }
     if lower.ends_with(".pdf") {
-        // Pure-Rust PDF literal text & BT/ET block extractor (plus optional native pdftotext)
-        let rust_text = extract_pdf_text_pure_rust(bytes);
-        if rust_text.len() >= 40 {
-            return rust_text;
+        // Wave-2 Dream CV-RSI-01: Pure Safe Rust RFC-1951 FlateDecode PDF stream decompression FIRST!
+        let flate_text = crate::inflate::extract_pdf_flate_streams_text(bytes);
+        let raw_text = extract_pdf_text_pure_rust(bytes);
+        let combined = if !flate_text.is_empty() && !raw_text.is_empty() {
+            format!("{}\n{}", flate_text, raw_text)
+        } else if !flate_text.is_empty() {
+            flate_text
+        } else {
+            raw_text
+        };
+        if combined.len() >= 40 {
+            return combined;
         }
         if let Some(native) = extract_via_native_os_helper(filename, bytes) {
-            if native.len() > rust_text.len() {
+            if native.len() > combined.len() {
                 return native;
             }
         }
-        return rust_text;
+        return combined;
+    }
+    if lower.ends_with(".png")
+        || lower.ends_with(".jpg")
+        || lower.ends_with(".jpeg")
+        || lower.ends_with(".tif")
+        || lower.ends_with(".tiff")
+        || lower.ends_with(".webp")
+    {
+        // Optional zero-Python local OCR via tesseract CLI if installed on host
+        if let Some(ocr) = extract_via_native_os_helper(filename, bytes) {
+            if !ocr.trim().is_empty() {
+                return ocr;
+            }
+        }
     }
     if lower.ends_with(".docx") || lower.ends_with(".odt") {
         if let Some(native) = extract_via_native_os_helper(filename, bytes) {
@@ -233,6 +255,19 @@ fn extract_via_native_os_helper(filename: &str, bytes: &[u8]) -> Option<String> 
     } else if lower.ends_with(".pdf") {
         Command::new("pdftotext")
             .args([safe_path.to_str()?, "-"])
+            .output()
+            .ok()
+            .filter(|o| o.status.success())
+            .map(|o| String::from_utf8_lossy(&o.stdout).to_string())
+    } else if lower.ends_with(".png")
+        || lower.ends_with(".jpg")
+        || lower.ends_with(".jpeg")
+        || lower.ends_with(".tif")
+        || lower.ends_with(".tiff")
+        || lower.ends_with(".webp")
+    {
+        Command::new("tesseract")
+            .args([safe_path.to_str()?, "stdout", "-l", "deu+eng+fra+ita"])
             .output()
             .ok()
             .filter(|o| o.status.success())

@@ -342,6 +342,8 @@ const STUDIO_TEMPLATE: &str = r##"<!DOCTYPE html>
         <button class="nav-btn" data-view="pipeline"><span data-i18n="nav_pipeline">Pipeline &amp; Portals</span><span class="nav-badge" id="badgeApps">0</span></button>
         <button class="nav-btn" data-view="vault"><span data-i18n="nav_vault">Paperless Vault</span><span class="nav-badge" id="badgeDocs">0</span></button>
         <button class="nav-btn" data-view="interview"><span data-i18n="nav_interview">Interview &amp; Coach</span></button>
+        <button class="nav-btn" data-view="offer"><span data-i18n="nav_offer">Offer, Contract &amp; CHF</span><span class="nav-badge">CH</span></button>
+        <button class="nav-btn" data-view="registry"><span data-i18n="nav_registry">Registry &amp; Doctor</span></button>
         <button class="nav-btn" data-view="photo"><span data-i18n="nav_photo">Photo-tUnEr (NALA-iMaGe)</span></button>
         <button class="nav-btn" data-view="hal"><span data-i18n="nav_hal">Settings &amp; HAL</span></button>
         <button class="nav-btn" id="navDreamBtn" data-view="dream" style="display:none;"><span data-i18n="nav_dream">Dream / REA / RSI</span><span class="nav-badge urgent">LAB BETA</span></button>
@@ -574,6 +576,101 @@ Notes: Please keep camera on. No AI tools during the live architecture exercise.
         </div>
       </section>
 
+      <!-- 5B. OFFER CONTRACT AUDITOR, ALL-IN COMP & SWISS CHF / RAV (v3.0.0) -->
+      <section class="view" id="view-offer">
+        <div class="studio-grid" style="margin-bottom:16px;">
+          <div class="pane">
+            <div class="pane-head">
+              <h2 class="pane-title">⚖️ Offer Prep Contract Auditor (Keep the Receipts · OR Check)</h2>
+              <span class="tag tag-ok" id="contractRiskTag">Bereit</span>
+            </div>
+            <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+              <input type="text" id="inContractAppId" placeholder="App-ID für Archiv-Diff (z.B. APP-001)">
+              <input type="number" id="inCurrentComp" placeholder="Aktuelles All-In CHF (z.B. 135000)">
+              <input type="number" id="inOfferBase" placeholder="Offerte Basis CHF (z.B. 148000)">
+              <input type="number" id="inOfferBonus" placeholder="Bonus + Equity/J CHF (z.B. 12000)">
+            </div>
+            <textarea id="inContractText" rows="7" placeholder="Arbeitsvertrag / Offertentext hier einfügen (prüft OR Art. 335b Probezeit, Konkurrenzverbot, Überstunden, IP & Abweichungen zum archivierten Inserat)…"></textarea>
+            <div class="btn-group">
+              <button class="btn btn-primary" onclick="runContractAudit()">Vertrag &amp; All-In prüfen</button>
+            </div>
+            <pre class="output-pre" id="outContract">Füge einen Vertragstext ein — 100 % lokal, keine Rechtsberatung (MIT AS IS).</pre>
+          </div>
+
+          <div class="pane">
+            <div class="pane-head">
+              <h2 class="pane-title">🇨🇭 Swiss Market CHF Salary &amp; RAV-Nachweis (CV-RSI-04)</h2>
+              <span class="tag tag-ok">Offline BFS</span>
+            </div>
+            <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+              <select id="selChCanton">
+                <option value="BE">BE — Bern</option>
+                <option value="ZH">ZH — Zürich</option>
+                <option value="ZG">ZG — Zug</option>
+                <option value="BS">BS — Basel</option>
+                <option value="GE">GE — Genève</option>
+                <option value="VD">VD — Vaud / Lausanne</option>
+                <option value="LU">LU — Luzern</option>
+                <option value="SG">SG — St. Gallen</option>
+                <option value="GR">GR — Graubünden</option>
+                <option value="TI">TI — Ticino / Lugano</option>
+              </select>
+              <select id="selChTier">
+                <option value="Senior">Senior</option>
+                <option value="Staff / Principal / Lead">Staff / Principal / Lead</option>
+                <option value="Mid">Mid / Semi-Senior</option>
+                <option value="Executive / Director">Executive / Director</option>
+                <option value="Junior / Entry">Junior / Entry</option>
+              </select>
+              <input type="text" id="inChArch" value="Systems / Rust / AI" placeholder="Branche / Archetyp">
+              <input type="number" id="inChYears" value="8" min="0" max="40" placeholder="Jahre Erfahrung">
+            </div>
+            <div class="btn-group">
+              <button class="btn btn-primary" onclick="runSwissSalary()">CHF Lohnband berechnen</button>
+              <button class="btn btn-emerald" onclick="downloadRavCsv()">RAV-Nachweis CSV (5 Spr.)</button>
+            </div>
+            <pre class="output-pre" id="outSwissSalary">Klicke auf «CHF Lohnband berechnen» für sofortige Offline-Richtwerte (p25 / Median / p75).</pre>
+          </div>
+        </div>
+      </section>
+
+      <!-- 5C. ZERO-NETWORK EMPLOYER REGISTRY, POSTING GUARD & DATA DOCTOR (v3.0.0) -->
+      <section class="view" id="view-registry">
+        <div class="studio-grid" style="margin-bottom:16px;">
+          <div class="pane">
+            <div class="pane-head">
+              <h2 class="pane-title">🗺️ Employer Board Registry (0 % Network · Shared Map Receipt)</h2>
+              <span class="tag tag-ok">Offline CH / Global</span>
+            </div>
+            <div class="btn-group">
+              <input type="text" id="inEmpQuery" placeholder="Firma, Sektor oder ATS (z.B. Rust, Proton, Zurich…)" style="flex:1;">
+              <input type="text" id="inEmpCanton" placeholder="Kanton (BE/ZH/GE)" style="width:120px;">
+              <button class="btn btn-primary" onclick="loadEmployers()">Filtern</button>
+              <button class="btn" onclick="previewMapReceipt()">Shared Map Receipt (Dry-Run)</button>
+            </div>
+            <div style="max-height:240px; overflow-y:auto;">
+              <table>
+                <thead><tr><th>Arbeitgeber</th><th>Kanton</th><th>Sektor</th><th>ATS</th></tr></thead>
+                <tbody id="tblEmployers"></tbody>
+              </table>
+            </div>
+            <pre class="output-pre" id="outMapReceipt">Shared Map ist standardmässig AUS (0 Bytes gesendet · CV verlässt nie dein Gerät).</pre>
+          </div>
+
+          <div class="pane">
+            <div class="pane-head">
+              <h2 class="pane-title">🩺 Posting Integrity Guard &amp; Data Doctor (--check-data)</h2>
+              <button class="btn btn-primary" onclick="runDataDoctor()">Data Doctor prüfen</button>
+            </div>
+            <div class="btn-group">
+              <input type="url" id="inGuardUrl" placeholder="Inserat-URL (prüft Aggregator-Duplikat & Liveness)" style="flex:1;">
+              <button class="btn btn-emerald" onclick="runPostingGuard()">Aktuelles JD prüfen</button>
+            </div>
+            <pre class="output-pre" id="outDoctor">Klicke auf «Data Doctor prüfen» (100 % Read-Only Audit über Vault, Tracker, archivierte Inserate & do_not_apply.txt).</pre>
+          </div>
+        </div>
+      </section>
+
       <!-- 6. PHOTO-TUNER (NALA-iMaGe / ComfyUI Local-First + Tri-OS Wizard) -->
       <section class="view" id="view-photo">
         <div class="pane" style="margin-bottom:16px;">
@@ -581,7 +678,7 @@ Notes: Please keep camera on. No AI tools during the live architecture exercise.
             <h2 class="pane-title">NALA-iMaGe / Photo-tUnEr (ComfyUI Local-First · 0 % Cloud)</h2>
             <span class="tag tag-warn" id="photoStatusTag">Scanning…</span>
           </div>
-          <p id="photoSummary" style="margin:0; color:var(--ink-secondary);">Prüfe zuerst lokales ComfyUI (127.0.0.1:8188 / :7860) oder verbundene NALA-OS / NALA-bRaiN MCP-Brücke…</p>
+          <p id="photoSummary" style="margin:0; color:var(--ink-secondary);">Prüfe zuerst lokales ComfyUI (127.0.0.1:8188 / :7860) oder verbundene NALA-OS / NALA Core MCP-Brücke…</p>
           <div class="btn-group">
             <select id="selPhotoPreset">
               <option value="Tech Founder">Tech Founder (Soft Rim Light, Slate Backdrop)</option>
@@ -596,8 +693,8 @@ Notes: Please keep camera on. No AI tools during the live architecture exercise.
               <input type="url" id="inComfyUrl" style="width:100%;" placeholder="Leer = Auto-Scan 127.0.0.1:8188 / :7860">
             </div>
             <div>
-              <label style="display:block; font-size:11.5px; color:var(--ink-muted); margin-bottom:4px;">Opt-In NALA-bRaiN MCP Bridge URL</label>
-              <input type="url" id="inBrainMcpUrl" style="width:100%;" placeholder="Leer = Standalone (kein NALA-bRaiN erforderlich)">
+              <label style="display:block; font-size:11.5px; color:var(--ink-muted); margin-bottom:4px;">Opt-In NALA Core MCP Bridge URL</label>
+              <input type="url" id="inBrainMcpUrl" style="width:100%;" placeholder="Leer = Standalone (kein NALA-OS erforderlich)">
             </div>
           </div>
           <div class="btn-group">
@@ -727,8 +824,9 @@ let LAST_ANALYSIS = null;
 const I18N = {
   de: {
     nav_studio:"CV Studio", nav_evidence:"Evidence & Risk", nav_pipeline:"Pipeline & Portale",
-    nav_vault:"Paperless Vault", nav_interview:"Interview & Coach", nav_photo:"Photo Tuner",
-    nav_hal:"HAL & LLM-Fit", nav_dream:"Dream / REA / RSI", lbl_lang:"Sprache (5 CH/EN)",
+    nav_vault:"Paperless Vault", nav_interview:"Interview & Coach", nav_offer:"Offerte, Vertrag & CHF",
+    nav_registry:"Registry & Doctor", nav_photo:"Photo Tuner",
+    nav_hal:"Settings & HAL", nav_dream:"Dream / REA / RSI", lbl_lang:"Sprache (5 CH/EN)",
     lbl_adhd:"ADHS Fokus-Modus", btn_full:"Voll", btn_split:"Split", btn_report:"Bericht",
     lbl_safe:"Interview Pack Safe Mode", btn_baseline:"Baseline CV", btn_drift:"Verb-Drift & Cliché",
     btn_analyze:"Analysieren & Optimieren", pane_cv:"Lebenslauf (Markdown Source-of-Truth)",
@@ -736,8 +834,9 @@ const I18N = {
   },
   en: {
     nav_studio:"CV Studio", nav_evidence:"Evidence & Risk", nav_pipeline:"Pipeline & Portals",
-    nav_vault:"Paperless Vault", nav_interview:"Interview & Coach", nav_photo:"Photo Tuner",
-    nav_hal:"HAL & LLM-Fit", nav_dream:"Dream / REA / RSI", lbl_lang:"Language (5 CH/EN)",
+    nav_vault:"Paperless Vault", nav_interview:"Interview & Coach", nav_offer:"Offer, Contract & CHF",
+    nav_registry:"Registry & Doctor", nav_photo:"Photo Tuner",
+    nav_hal:"Settings & HAL", nav_dream:"Dream / REA / RSI", lbl_lang:"Language (5 CH/EN)",
     lbl_adhd:"ADHD Focus Mode", btn_full:"Full", btn_split:"Split", btn_report:"Report",
     lbl_safe:"Interview Pack Safe Mode", btn_baseline:"Baseline CV", btn_drift:"Verb-Drift & Cliché",
     btn_analyze:"Analyze & Optimize", pane_cv:"Curriculum Vitae (Markdown Source-of-Truth)",
@@ -745,8 +844,9 @@ const I18N = {
   },
   fr: {
     nav_studio:"Studio CV", nav_evidence:"Preuves & Risques", nav_pipeline:"Pipeline & Portails",
-    nav_vault:"Coffre Paperless", nav_interview:"Entretien & Coach", nav_photo:"Studio Photo",
-    nav_hal:"HAL & LLM-Fit", nav_dream:"Dream / REA / RSI", lbl_lang:"Langue (5 CH/EN)",
+    nav_vault:"Coffre Paperless", nav_interview:"Entretien & Coach", nav_offer:"Offre, Contrat & CHF",
+    nav_registry:"Registre & Doctor", nav_photo:"Studio Photo",
+    nav_hal:"Réglages & HAL", nav_dream:"Dream / REA / RSI", lbl_lang:"Langue (5 CH/EN)",
     lbl_adhd:"Mode Focus TDAH", btn_full:"Plein", btn_split:"Divisé", btn_report:"Rapport",
     lbl_safe:"Pack Entretien Sécurisé", btn_baseline:"CV de Base", btn_drift:"Anti-Dérive & Clichés",
     btn_analyze:"Analyser & Optimiser", pane_cv:"Curriculum Vitae (Markdown)",
@@ -754,8 +854,9 @@ const I18N = {
   },
   it: {
     nav_studio:"Studio CV", nav_evidence:"Prove & Rischi", nav_pipeline:"Pipeline & Portali",
-    nav_vault:"Archivio Paperless", nav_interview:"Colloquio & Coach", nav_photo:"Studio Foto",
-    nav_hal:"HAL & LLM-Fit", nav_dream:"Dream / REA / RSI", lbl_lang:"Lingua (5 CH/EN)",
+    nav_vault:"Archivio Paperless", nav_interview:"Colloquio & Coach", nav_offer:"Offerta, Contratto & CHF",
+    nav_registry:"Registro & Doctor", nav_photo:"Studio Foto",
+    nav_hal:"Impostazioni & HAL", nav_dream:"Dream / REA / RSI", lbl_lang:"Lingua (5 CH/EN)",
     lbl_adhd:"Modalità Focus ADHD", btn_full:"Intero", btn_split:"Diviso", btn_report:"Rapporto",
     lbl_safe:"Pack Colloquio Sicuro", btn_baseline:"CV Base", btn_drift:"Deriva Verbi & Cliché",
     btn_analyze:"Analizza & Ottimizza", pane_cv:"Curriculum Vitae (Markdown)",
@@ -763,8 +864,9 @@ const I18N = {
   },
   rm: {
     nav_studio:"Studio CV", nav_evidence:"Cumprovas & Ristgs", nav_pipeline:"Pipeline & Portals",
-    nav_vault:"Archiv Paperless", nav_interview:"Discurs & Coach", nav_photo:"Studio Foto",
-    nav_hal:"HAL & LLM-Fit", nav_dream:"Dream / REA / RSI", lbl_lang:"Lingua (5 CH/EN)",
+    nav_vault:"Archiv Paperless", nav_interview:"Discurs & Coach", nav_offer:"Offerta, Contract & CHF",
+    nav_registry:"Register & Doctor", nav_photo:"Studio Foto",
+    nav_hal:"Configuraziun & HAL", nav_dream:"Dream / REA / RSI", lbl_lang:"Lingua (5 CH/EN)",
     lbl_adhd:"Modus Focus ADHS", btn_full:"Cumplet", btn_split:"Spartì", btn_report:"Rapport",
     lbl_safe:"Pachet Discurs Segir", btn_baseline:"CV da Basa", btn_drift:"Verbs & Cliché",
     btn_analyze:"Analisar & Optimar", pane_cv:"Curriculum Vitae (Markdown)",
@@ -1166,6 +1268,80 @@ function copyCompiledPrompt() {
   navigator.clipboard.writeText(document.getElementById("outPrompt").textContent || "");
 }
 
+async function runContractAudit() {
+  const payload = {
+    contract_text: document.getElementById("inContractText").value,
+    app_id: document.getElementById("inContractAppId").value.trim(),
+    offer_base_chf: Number(document.getElementById("inOfferBase").value || 0),
+    offer_bonus_chf: Number(document.getElementById("inOfferBonus").value || 0),
+    current_all_in_chf: Number(document.getElementById("inCurrentComp").value || 0)
+  };
+  const d = await apiFetch("/api/contract/audit", { method: "POST", body: JSON.stringify(payload) });
+  const tag = document.getElementById("contractRiskTag");
+  tag.textContent = "RISK: " + (d.risk_level || "LOW");
+  tag.className = "tag " + (d.risk_level === "HIGH" ? "tag-bad" : d.risk_level === "MEDIUM" ? "tag-warn" : "tag-ok");
+  const lines = [
+    `All-In Offer: CHF ${d.all_in_offer_chf || 0} vs Current CHF ${d.all_in_current_chf || 0} (Delta: ${d.all_in_delta_chf >= 0 ? "+" : ""}${d.all_in_delta_chf || 0} CHF / ${(d.all_in_delta_pct || 0).toFixed(1)}%)`,
+    `Archived JD Matched: ${d.archived_jd_matched ? "YES (#7836)" : "NO (paste/archive JD first)"}`,
+    "--- Findings ---",
+    ...(d.findings || []).map(f => `[${f.severity} | ${f.scope}] ${f.title}\n  ${f.detail}\n  -> Frage: ${f.question_to_ask}`)
+  ];
+  document.getElementById("outContract").textContent = lines.join("\n\n");
+}
+
+async function runSwissSalary() {
+  const payload = {
+    canton: document.getElementById("selChCanton").value,
+    tier: document.getElementById("selChTier").value,
+    archetype: document.getElementById("inChArch").value,
+    years_exp: Number(document.getElementById("inChYears").value || 8)
+  };
+  const s = await apiFetch("/api/swiss/salary", { method: "POST", body: JSON.stringify(payload) });
+  document.getElementById("outSwissSalary").textContent =
+    `Kanton ${s.canton} (Faktor ${s.canton_factor}) · ${s.tier} · ${s.years_exp} J.\n` +
+    `p25:    CHF ${Number(s.p25_chf).toLocaleString("de-CH")}\n` +
+    `Median: CHF ${Number(s.median_chf).toLocaleString("de-CH")}\n` +
+    `p75:    CHF ${Number(s.p75_chf).toLocaleString("de-CH")}\n\n` + (s.note || "");
+}
+
+function downloadRavCsv() {
+  window.open("/api/swiss/rav-csv?lang=" + encodeURIComponent(CURRENT_LANG), "_blank");
+}
+
+async function loadEmployers() {
+  const q = encodeURIComponent(document.getElementById("inEmpQuery").value || "");
+  const c = encodeURIComponent(document.getElementById("inEmpCanton").value || "");
+  const d = await apiFetch(`/api/employers?q=${q}&canton=${c}`);
+  document.getElementById("tblEmployers").innerHTML = (d.employers || []).map(e => `
+    <tr>
+      <td><strong>${esc(e.name)}</strong><br><a href="${esc(e.board_url)}" target="_blank" rel="noopener" style="font-size:11px;color:var(--accent);">${esc(e.board_url)}</a></td>
+      <td><code>${esc(e.canton)}</code></td>
+      <td>${esc(e.sector)}</td>
+      <td><span class="tag tag-ok">${esc(e.ats)}</span></td>
+    </tr>`).join("");
+}
+
+async function previewMapReceipt() {
+  const d = await apiFetch("/api/map/receipt", {
+    method: "POST",
+    body: JSON.stringify({ titles: document.getElementById("inEmpQuery").value || "Rust Engineer, AI Architect", location: document.getElementById("inEmpCanton").value || "CH-BE / Remote" })
+  });
+  document.getElementById("outMapReceipt").textContent = JSON.stringify(d, null, 2);
+}
+
+async function runPostingGuard() {
+  const d = await apiFetch("/api/posting/guard", {
+    method: "POST",
+    body: JSON.stringify({ jd: document.getElementById("inJd").value, url: document.getElementById("inGuardUrl").value })
+  });
+  document.getElementById("outDoctor").textContent = JSON.stringify(d, null, 2);
+}
+
+async function runDataDoctor() {
+  const d = await apiFetch("/api/doctor");
+  document.getElementById("outDoctor").textContent = JSON.stringify(d, null, 2);
+}
+
 function esc(s) {
   return String(s || "").replace(/[&<>"']/g, m => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[m]));
 }
@@ -1175,6 +1351,7 @@ loadSettings();
 loadHal();
 loadVault();
 loadTracker();
+loadEmployers();
 checkComfyPhoto();
 </script>
 </body>

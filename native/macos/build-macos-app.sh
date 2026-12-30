@@ -9,7 +9,7 @@ DMG="$DIST/NALA-CV-tUnEr-v${VERSION}-macos-${ARCH}.dmg"
 
 export PATH="$HOME/.cargo/bin:$PATH"
 echo "=== [1/4] Building Pure Safe Rust Core (nala-cv-tuner-rs v${VERSION}) ==="
-(cd "$ROOT" && cargo build --release)
+(cd "$ROOT" && RUSTFLAGS="--remap-path-prefix=${HOME}=/nala-build --remap-path-prefix=${ROOT}=/src -D warnings" cargo build --release)
 "$ROOT/target/release/nala-cv-tuner-rs" selftest
 
 echo "=== [2/4] Compiling Native Swift 6 AppKit + WKWebView Shell ==="

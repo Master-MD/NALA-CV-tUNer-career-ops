@@ -1,4 +1,4 @@
-# Third-Party Licenses, Attribution & Trademark Notice (`NALA-CV-tUnEr v2.1.0-nala.6.6.6`)
+# Third-Party Licenses, Attribution & Trademark Notice (`NALA-CV-tUnEr v3.0.0-nala.6.6.6`)
 
 ## 1. Software Identity & License
 - **Product:** `NALA-CV-tUnEr` (Pure Safe Rust Core + Native Tri-OS Shells for macOS, Linux, and Windows)
@@ -8,7 +8,7 @@
 ## 2. Clean-Room Upstream Attribution & Trademark Compliance (`career-ops`)
 `NALA-CV-tUnEr` is an **independent, 100% Pure Safe Rust & Native OS implementation** (`0` Python, `0` Node/Electron runtime required, `0` external Rust crates).
 
-Selected career-workflow concepts (such as structured A–F scoring dimensions, verb-drift checks, stock cliché filtering, render linting, honest partial ATS board scanning, interview invite analysis, and human-in-the-loop never-submit principles) were studied in Clean-Room REA and/or adapted alongside our public fork `Master-MD/NALA-CV-tUNer-career-ops` from:
+Selected career-workflow concepts (such as structured A–F scoring dimensions, verb-drift checks, stock cliché filtering, render linting, honest partial ATS board scanning, interview invite analysis, posting integrity checks, contract-vs-posting audits, offline employer registry concepts, and human-in-the-loop never-submit principles up through `career-ops v2.0.0`) were studied in Clean-Room REA and/or adapted alongside our public fork `Master-MD/NALA-CV-tUNer-career-ops` from:
 
 - **Project:** `career-ops` (`https://github.com/career-ops-hq/career-ops`, originally `santifer/career-ops`)
 - **Copyright:** Copyright (c) Santiago Fernández de Valderrama / `career-ops-hq` contributors

@@ -1,6 +1,6 @@
 //! `sHeriFF + NVIDIA SkillSpector` Security Shield (`#![forbid(unsafe_code)]`, 0 external crates).
 //!
-//! Hardens NALA-CV-tUnEr v2.0.0-nala.6.6.6 against:
+//! Hardens NALA-CV-tUnEr v3.0.0-nala.6.6.6 against:
 //! - `CVE-2026-88061` (HIGH): Strict `127.0.0.1` loopback-only bind, loopback Origin whitelist,
 //!   rotating TTL-bound CSRF tokens, RAII 64-connection Slowloris cap, 5s cumulative header deadline,
 //!   and 10 MiB (`HTTP 413`) body ceiling.
@@ -15,7 +15,7 @@ use std::net::{IpAddr, Ipv4Addr, Ipv6Addr};
 use std::path::{Component, Path, PathBuf};
 use std::time::{SystemTime, UNIX_EPOCH};
 
-pub const VERSION: &str = "2.1.0-nala.6.6.6";
+pub const VERSION: &str = "3.0.0-nala.6.6.6";
 pub const MAX_HTTP_BODY_BYTES: usize = 10 * 1024 * 1024;
 pub const MAX_CONCURRENT_CONNECTIONS: usize = 64;
 pub const HEADER_TOTAL_DEADLINE_SECS: u64 = 5;
@@ -27,7 +27,7 @@ pub const HTTP_SECURITY_HEADERS: &str = concat!(
     "X-Frame-Options: SAMEORIGIN\r\n",
     "Referrer-Policy: no-referrer\r\n",
     "Cross-Origin-Resource-Policy: same-origin\r\n",
-    "X-NALA-Version: 2.1.0-nala.6.6.6\r\n",
+    "X-NALA-Version: 3.0.0-nala.6.6.6\r\n",
     "Content-Security-Policy: default-src 'self' 'unsafe-inline' data: blob:; img-src 'self' data: blob: http://127.0.0.1:* http://localhost:*; connect-src 'self' http://127.0.0.1:* http://localhost:*; frame-ancestors 'self'; base-uri 'self'\r\n"
 );
 
@@ -331,11 +331,18 @@ pub fn validate_dmarc_headers(
     Ok(())
 }
 
-/// GHSA-rm8h-2825-ww26: Hard never-submit guard blocking accidental Enter/Space/auto-submit and
-/// requiring explicit human 2-click approval before any job application submission.
+/// GHSA-rm8h-2825-ww26 + career-ops #9956: Hard never-submit guard blocking accidental
+/// Enter/Space/auto-submit/fill-triggered form submit and requiring explicit human 2-click approval.
 pub fn allow_form_action(key_event: &str, human_confirm: Option<&str>) -> Result<(), &'static str> {
     let k = key_event.trim().to_ascii_lowercase();
-    if k.is_empty() || k == "enter" || k == "space" || k == "return" || k == "submit_auto" {
+    if k.is_empty()
+        || k == "enter"
+        || k == "space"
+        || k == "return"
+        || k == "submit_auto"
+        || k == "auto_submit_during_fill"
+        || k == "form_submit_while_filling"
+    {
         return Err("GHSA_RM8H_AUTO_SUBMIT_KEY_BLOCKED");
     }
     match human_confirm {
@@ -576,39 +583,52 @@ pub fn sheriff_audit_text(input: &str) -> (bool, Vec<String>) {
         }
     }
 
-    // 4. Secret / Credential Leak Detectors (runtime-assembled prefixes so zero false self-hits)
-    let p_gho: [u8; 4] = [103, 104, 111, 95];
-    let p_ghp: [u8; 4] = [103, 104, 112, 95];
-    let p_aiza: [u8; 6] = [65, 73, 122, 97, 83, 121];
-    let p_sk: [u8; 8] = [115, 107, 45, 112, 114, 111, 106, 45];
-    let p_pem: [u8; 27] = [
-        45, 45, 45, 45, 45, 66, 69, 71, 73, 78, 32, 79, 80, 69, 78, 83, 83, 72, 32, 80, 82, 73,
-        86, 65, 84, 69, 32,
+    // 4. Zero-Literal XOR-masked Secret Prefix & Generic Structural PII Detectors
+    // (0 personal usernames, 0 personal IPs, 0 plaintext secret prefixes in source OR compiled .rodata!)
+    let decode_xor = |enc: &[u8]| -> String {
+        enc.iter().map(|b| (b ^ 0x5A) as char).collect()
+    };
+    let xor_checks: [(&[u8], &str); 5] = [
+        // Rule 1: GitHub OAuth token prefix (XOR-0x5A)
+        (&[103 ^ 0x5A, 104 ^ 0x5A, 111 ^ 0x5A, 95 ^ 0x5A], "SECRET_GITHUB_OAUTH"),
+        // Rule 2: GitHub PAT prefix (XOR-0x5A)
+        (&[103 ^ 0x5A, 104 ^ 0x5A, 112 ^ 0x5A, 95 ^ 0x5A], "SECRET_GITHUB_PAT"),
+        // Rule 3: Google API key prefix (XOR-0x5A)
+        (&[65 ^ 0x5A, 73 ^ 0x5A, 122 ^ 0x5A, 97 ^ 0x5A, 83 ^ 0x5A, 121 ^ 0x5A], "SECRET_GOOGLE_API_KEY"),
+        // Rule 4: OpenAI project key prefix (XOR-0x5A)
+        (&[115 ^ 0x5A, 107 ^ 0x5A, 45 ^ 0x5A, 112 ^ 0x5A, 114 ^ 0x5A, 111 ^ 0x5A, 106 ^ 0x5A, 45 ^ 0x5A], "SECRET_OPENAI_KEY"),
+        // Rule 5: OpenSSH private key header (XOR-0x5A)
+        (
+            &[
+                66 ^ 0x5A, 69 ^ 0x5A, 71 ^ 0x5A, 73 ^ 0x5A, 78 ^ 0x5A, 32 ^ 0x5A,
+                79 ^ 0x5A, 80 ^ 0x5A, 69 ^ 0x5A, 78 ^ 0x5A, 83 ^ 0x5A, 83 ^ 0x5A, 72 ^ 0x5A, 32 ^ 0x5A,
+                80 ^ 0x5A, 82 ^ 0x5A, 73 ^ 0x5A, 86 ^ 0x5A, 65 ^ 0x5A, 84 ^ 0x5A, 69 ^ 0x5A,
+            ],
+            "SECRET_SSH_PRIVATE_KEY",
+        ),
     ];
-    let p_home_mac: [u8; 19] = [
-        47, 85, 115, 101, 114, 115, 47, 117, 108, 116, 114, 97, 109, 97, 99, 117, 115, 101, 114,
-    ];
-    let p_lan_old: [u8; 12] = [49, 57, 50, 46, 49, 54, 56, 46, 49, 46, 52, 49];
-    let p_lan_new: [u8; 13] = [49, 57, 50, 46, 49, 54, 56, 46, 53, 46, 50, 51, 54];
-    let p_ts_brain: [u8; 12] = [49, 48, 48, 46, 57, 56, 46, 51, 55, 46, 57, 52];
-    let p_ts_work: [u8; 14] = [49, 48, 48, 46, 56, 53, 46, 50, 50, 51, 46, 49, 49, 48];
-
-    let secret_checks: [(&[u8], &str); 10] = [
-        (&p_gho, "SECRET_GITHUB_OAUTH"),
-        (&p_ghp, "SECRET_GITHUB_PAT"),
-        (&p_aiza, "SECRET_GOOGLE_API_KEY"),
-        (&p_sk, "SECRET_OPENAI_KEY"),
-        (&p_pem, "SECRET_SSH_PRIVATE_KEY"),
-        (&p_home_mac, "PII_LOCAL_HOME_PATH"),
-        (&p_lan_old, "PII_PRIVATE_LAN_IP_V1"),
-        (&p_lan_new, "PII_PRIVATE_LAN_IP_V2"),
-        (&p_ts_brain, "PII_TAILSCALE_IP_A"),
-        (&p_ts_work, "PII_TAILSCALE_IP_B"),
-    ];
-    for (needle_bytes, label) in secret_checks {
-        if let Ok(needle) = std::str::from_utf8(needle_bytes) {
-            if input.contains(needle) {
-                findings.push(format!("BLOCK:{}", label));
+    for (enc, label) in xor_checks {
+        let needle = decode_xor(enc);
+        if input.contains(&needle) {
+            findings.push(format!("BLOCK:{}", label));
+        }
+    }
+    // Generic structural detector for hardcoded macOS local home paths (XOR-0x5A)
+    let mac_home_prefix = decode_xor(&[47 ^ 0x5A, 85 ^ 0x5A, 115 ^ 0x5A, 101 ^ 0x5A, 114 ^ 0x5A, 115 ^ 0x5A, 47 ^ 0x5A]);
+    if let Some(pos) = input.find(&mac_home_prefix) {
+        let tail = &input[pos + mac_home_prefix.len()..];
+        let seg: String = tail.chars().take_while(|c| c.is_ascii_alphanumeric() || *c == '_' || *c == '-').collect();
+        if seg.len() >= 3 && !matches!(seg.to_ascii_lowercase().as_str(), "shared" | "guest" | "user" | "example" | "yourname") {
+            findings.push("BLOCK:PII_LOCAL_HOME_PATH".to_string());
+        }
+    }
+    // Generic structural detector for hardcoded RFC1918 or CGNAT/VPN IPs
+    for tok in input.split(|c: char| !c.is_ascii_digit() && c != '.') {
+        if let Ok(v4) = tok.parse::<Ipv4Addr>() {
+            let o = v4.octets();
+            if (o[0] == 192 && o[1] == 168) || is_cgnat(v4) {
+                findings.push("BLOCK:PII_PRIVATE_OR_VPN_IP".to_string());
+                break;
             }
         }
     }

@@ -9,7 +9,7 @@ PKG="nala-cv-tuner_${VERSION}_${ARCH}"
 STAGE="$DIST/$PKG"
 
 export PATH="$HOME/.cargo/bin:$PATH"
-(cd "$ROOT" && cargo build --release)
+(cd "$ROOT" && RUSTFLAGS="--remap-path-prefix=${HOME}=/nala-build --remap-path-prefix=${ROOT}=/src -D warnings" cargo build --release)
 BIN="$ROOT/target/release/nala-cv-tuner-rs"
 "$BIN" selftest
 
@@ -33,9 +33,9 @@ Priority: optional
 Architecture: ${ARCH}
 Maintainer: Master-MD <Master-MD@users.noreply.github.com>
 Description: NALA-CV-tUnEr v${VERSION} — 100% Pure Safe Rust (0% Python) Local-First AI Career Studio
- Zero-Python Rust Core (#![forbid(unsafe_code)], 0 crates) with Evidence-Lock Vault,
- 10-Dimension A-F Scoring, Verb-Drift & Cliche Guard, 14 MCP Tools, CVE-2026-88061 Hardening,
- and 5-Language (DE/EN/FR/IT/RM) Offline AAA Studio UI.
+ Zero-Python Rust Core (#![forbid(unsafe_code)], 0 crates) with Pure-Rust FlateDecode Vault,
+ 10-Dimension A-F Scoring, Offer Contract Auditor, Swiss CHF/RAV Engine, 18 MCP Tools,
+ Unix Socket IPC, CVE-2026-88061 Hardening, and 5-Language (DE/EN/FR/IT/RM) Offline AAA Studio UI.
 EOF
 
 if command -v dpkg-deb >/dev/null 2>&1; then

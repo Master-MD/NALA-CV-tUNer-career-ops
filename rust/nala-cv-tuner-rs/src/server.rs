@@ -9,6 +9,13 @@
 //! - `GHSA-rm8h-2825-ww26`: Never auto-submits applications; 2-click explicit approval gate on all
 //!   apply/execute endpoints.
 
+use crate::contract_swiss::{
+    archive_jd_posting, audit_offer_contract, contract_audit_to_json, doctor_check_data_json,
+    employer_registry_to_json, estimate_swiss_salary, export_rav_nachweis_csv,
+    load_archived_posting_for_app, parse_flexible_score, posting_guard_to_json,
+    posting_integrity_guard, search_employer_registry, shared_map_dry_run_receipt_json,
+    swiss_salary_to_json,
+};
 use crate::engine::{
     analysis_to_json, analyze_interview_invite, build_generic_baseline_cv, check_verb_drift,
     detect_stock_cliches, evaluate_cv_against_jd, hr_coach_reply, recruiter_facing_filename,
@@ -38,7 +45,7 @@ use crate::vault::{ingest_document, load_vault, search_evidence, vault_list_to_j
 
 const APP_ICON_PNG: &[u8] = include_bytes!("../assets/nala-cv-tuner-128.png");
 use std::io::{Read, Write};
-use std::net::{TcpListener, TcpStream};
+use std::net::TcpListener;
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicU64, AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
@@ -105,6 +112,8 @@ pub fn run_http_server(
                 let st = Arc::clone(&state);
                 std::thread::spawn(move || {
                     let _permit = ConnPermit(Arc::clone(&st));
+                    let _ = stream.set_read_timeout(Some(Duration::from_secs(2)));
+                    let _ = stream.set_write_timeout(Some(Duration::from_secs(10)));
                     let _ = handle_connection(stream, &st);
                 });
             }
@@ -114,9 +123,85 @@ pub fn run_http_server(
     Ok(())
 }
 
-fn handle_connection(mut stream: TcpStream, state: &ServerState) -> std::io::Result<()> {
-    let _ = stream.set_read_timeout(Some(Duration::from_secs(2)));
-    let _ = stream.set_write_timeout(Some(Duration::from_secs(10)));
+/// Wave-2 Dream `CV-RSI-02`: Zero-TCP Unix Domain Socket IPC (`chmod 0600`) on macOS/Linux.
+/// Cleanly `cfg`-gated so Windows targets compile with 0 errors and fall back to loopback IPC.
+#[cfg(unix)]
+pub fn run_unix_socket_server(
+    socket_path: &str,
+    data_dir: PathBuf,
+    initial_csrf: Option<String>,
+) -> Result<(), String> {
+    use std::os::unix::fs::PermissionsExt;
+    use std::os::unix::net::UnixListener;
+
+    let path = std::path::Path::new(socket_path);
+    if path.exists() {
+        let _ = std::fs::remove_file(path);
+    }
+    if let Some(parent) = path.parent() {
+        if !parent.as_os_str().is_empty() {
+            let _ = std::fs::create_dir_all(parent);
+        }
+    }
+    let listener = UnixListener::bind(path).map_err(|e| format!("Failed to bind unix socket {socket_path}: {e}"))?;
+    std::fs::set_permissions(path, std::fs::Permissions::from_mode(0o600))
+        .map_err(|e| format!("chmod 0600 unix socket failed: {e}"))?;
+
+    let ring = CsrfTokenRing::new(initial_csrf);
+    let boot_token = ring.current_token.clone();
+    let state = Arc::new(ServerState {
+        data_dir,
+        csrf: Mutex::new(ring),
+        pending_arm: Mutex::new(None),
+        total_requests: AtomicU64::new(0),
+        blocked_security_events: AtomicU64::new(0),
+        active_connections: AtomicUsize::new(0),
+    });
+
+    println!(
+        "[NALA-CV-tUnEr-RS v{}] Listening on unix://{} (chmod 0600 | ZERO-TCP IPC | 0% Python | CSRF={:.12}...)",
+        VERSION, socket_path, boot_token
+    );
+
+    for incoming in listener.incoming() {
+        match incoming {
+            Ok(mut stream) => {
+                let cur = state.active_connections.fetch_add(1, Ordering::AcqRel);
+                if cur >= MAX_CONCURRENT_CONNECTIONS {
+                    state.active_connections.fetch_sub(1, Ordering::AcqRel);
+                    state.blocked_security_events.fetch_add(1, Ordering::Relaxed);
+                    let _ = write_json(
+                        &mut stream,
+                        "503 Service Unavailable",
+                        "{\"ok\":false,\"error\":\"MAX_CONCURRENT_CONNECTIONS_EXCEEDED\"}",
+                        None,
+                    );
+                    continue;
+                }
+                let st = Arc::clone(&state);
+                std::thread::spawn(move || {
+                    let _permit = ConnPermit(Arc::clone(&st));
+                    let _ = stream.set_read_timeout(Some(Duration::from_secs(2)));
+                    let _ = stream.set_write_timeout(Some(Duration::from_secs(10)));
+                    let _ = handle_connection(stream, &st);
+                });
+            }
+            Err(_) => continue,
+        }
+    }
+    Ok(())
+}
+
+#[cfg(not(unix))]
+pub fn run_unix_socket_server(
+    _socket_path: &str,
+    _data_dir: PathBuf,
+    _initial_csrf: Option<String>,
+) -> Result<(), String> {
+    Err("Unix domain sockets are supported on macOS/Linux; use --host 127.0.0.1 loopback IPC on Windows.".to_string())
+}
+
+fn handle_connection<S: Read + Write>(mut stream: S, state: &ServerState) -> std::io::Result<()> {
     state.total_requests.fetch_add(1, Ordering::Relaxed);
 
     let deadline = Instant::now() + Duration::from_secs(HEADER_TOTAL_DEADLINE_SECS);
@@ -298,6 +383,9 @@ fn handle_connection(mut stream: TcpStream, state: &ServerState) -> std::io::Res
             }
             if let Some(l) = extract_json_bool(&body_str, "legal_accepted") {
                 cfg.legal_accepted = l;
+            }
+            if let Some(sm) = extract_json_bool(&body_str, "shared_map_consent") {
+                cfg.shared_map_consent = sm;
             }
             if body_str.contains("\"comfyui_endpoint\"") {
                 cfg.comfyui_endpoint = extract_json_str(&body_str, "comfyui_endpoint");
@@ -565,7 +653,9 @@ fn handle_connection(mut stream: TcpStream, state: &ServerState) -> std::io::Res
                 company: extract_json_str(&body_str, "company"),
                 role: extract_json_str(&body_str, "role"),
                 url: extract_json_str(&body_str, "url"),
-                score: extract_json_f64(&body_str, "score").unwrap_or(4.0),
+                score: extract_json_f64(&body_str, "score")
+                    .or_else(|| parse_flexible_score(&extract_json_str(&body_str, "score")))
+                    .unwrap_or(4.0),
                 grade: {
                     let g = extract_json_str(&body_str, "grade");
                     if g.is_empty() { "A".to_string() } else { g }
@@ -578,7 +668,19 @@ fn handle_connection(mut stream: TcpStream, state: &ServerState) -> std::io::Res
                 next_followup_days: extract_json_f64(&body_str, "next_followup_days").unwrap_or(5.0) as i64,
                 notes: extract_json_str(&body_str, "notes"),
                 updated_unix: now_unix(),
+                discard_reason: extract_json_str(&body_str, "discard_reason"),
             };
+            let jd_to_archive = extract_json_str(&body_str, "jd_text");
+            if !jd_to_archive.trim().is_empty() {
+                let _ = archive_jd_posting(
+                    &state.data_dir,
+                    &entry.id,
+                    &entry.company,
+                    &entry.role,
+                    &entry.url,
+                    &jd_to_archive,
+                );
+            }
             match upsert_and_dedup(&state.data_dir, entry) {
                 Ok((list, _)) => write_json(&mut stream, "200 OK", &tracker_to_json(&list), next_csrf.as_deref()),
                 Err(e) => write_json(&mut stream, "400 Bad Request", &format!("{{\"ok\":false,\"error\":\"{}\"}}", json_esc(&e)), next_csrf.as_deref()),
@@ -746,6 +848,86 @@ fn handle_connection(mut stream: TcpStream, state: &ServerState) -> std::io::Res
                 next_csrf.as_deref(),
             )
         }
+        ("POST", "/api/posting/guard") => {
+            let jd = extract_json_str(&body_str, "jd");
+            let url = extract_json_str(&body_str, "url");
+            let app_id = extract_json_str(&body_str, "app_id");
+            let company = extract_json_str(&body_str, "company");
+            let role = extract_json_str(&body_str, "role");
+            let archive_now = extract_json_bool(&body_str, "archive").unwrap_or(false);
+            let existing = load_tracker(&state.data_dir);
+            let rep = posting_integrity_guard(&jd, &url, &existing);
+            if archive_now && !app_id.trim().is_empty() && !jd.trim().is_empty() {
+                let _ = archive_jd_posting(&state.data_dir, &app_id, &company, &role, &url, &jd);
+            }
+            write_json(&mut stream, "200 OK", &posting_guard_to_json(&rep), next_csrf.as_deref())
+        }
+        ("POST", "/api/contract/audit") => {
+            let contract = extract_json_str(&body_str, "contract_text");
+            let app_id = extract_json_str(&body_str, "app_id");
+            let jd_inline = extract_json_str(&body_str, "archived_jd");
+            let archived = if !jd_inline.trim().is_empty() {
+                Some(jd_inline)
+            } else if !app_id.trim().is_empty() {
+                load_archived_posting_for_app(&state.data_dir, &app_id)
+            } else {
+                None
+            };
+            let base = extract_json_f64(&body_str, "offer_base_chf").unwrap_or(0.0);
+            let bonus = extract_json_f64(&body_str, "offer_bonus_chf").unwrap_or(0.0);
+            let equity = extract_json_f64(&body_str, "offer_equity_annual_chf").unwrap_or(0.0);
+            let has_13th = extract_json_bool(&body_str, "offer_has_13th").unwrap_or(false);
+            let cur = extract_json_f64(&body_str, "current_all_in_chf").unwrap_or(0.0);
+            let rep = audit_offer_contract(&contract, archived.as_deref(), base, bonus, equity, has_13th, cur);
+            write_json(&mut stream, "200 OK", &contract_audit_to_json(&rep), next_csrf.as_deref())
+        }
+        ("POST", "/api/swiss/salary") => {
+            let canton = {
+                let s = extract_json_str(&body_str, "canton");
+                if s.is_empty() { "BE".to_string() } else { s }
+            };
+            let tier = {
+                let s = extract_json_str(&body_str, "tier");
+                if s.is_empty() { "Senior".to_string() } else { s }
+            };
+            let arch = {
+                let s = extract_json_str(&body_str, "archetype");
+                if s.is_empty() { "Systems / Rust".to_string() } else { s }
+            };
+            let yrs = extract_json_f64(&body_str, "years_exp").unwrap_or(7.0).clamp(0.0, 40.0) as u32;
+            let est = estimate_swiss_salary(&canton, &tier, &arch, yrs);
+            write_json(&mut stream, "200 OK", &swiss_salary_to_json(&est), next_csrf.as_deref())
+        }
+        ("GET", "/api/swiss/rav-csv") => {
+            let lang = query_param(full_path, "lang").unwrap_or_else(|| "de".to_string());
+            let entries = load_tracker(&state.data_dir);
+            let csv = export_rav_nachweis_csv(&entries, &lang);
+            let hdr = format!(
+                "HTTP/1.1 200 OK\r\nContent-Type: text/csv; charset=utf-8\r\nContent-Disposition: attachment; filename=\"NALA_RAV_Nachweis_{}.csv\"\r\nContent-Length: {}\r\nCache-Control: no-store\r\n{}Connection: close\r\n\r\n",
+                lang,
+                csv.len(),
+                HTTP_SECURITY_HEADERS
+            );
+            stream.write_all(hdr.as_bytes())?;
+            stream.write_all(csv.as_bytes())
+        }
+        ("GET", "/api/employers") => {
+            let q = query_param(full_path, "q").unwrap_or_default();
+            let c = query_param(full_path, "canton").unwrap_or_default();
+            let hits = search_employer_registry(&q, &c);
+            write_json(&mut stream, "200 OK", &employer_registry_to_json(&hits), None)
+        }
+        ("POST", "/api/map/receipt") => {
+            let cfg = load_settings(&state.data_dir);
+            let titles = extract_json_str(&body_str, "titles");
+            let loc = extract_json_str(&body_str, "location");
+            let js = shared_map_dry_run_receipt_json(&titles, &loc, cfg.shared_map_consent);
+            write_json(&mut stream, "200 OK", &js, next_csrf.as_deref())
+        }
+        ("GET", "/api/doctor") => {
+            let js = doctor_check_data_json(&state.data_dir);
+            write_json(&mut stream, "200 OK", &js, None)
+        }
         ("POST", "/mcp") => {
             let resp = handle_mcp_jsonrpc(&body_str);
             write_json(&mut stream, "200 OK", &resp, next_csrf.as_deref())
@@ -763,8 +945,46 @@ fn find_double_crlf(buf: &[u8]) -> Option<usize> {
     buf.windows(4).position(|w| w == b"\r\n\r\n")
 }
 
-fn write_json(
-    stream: &mut TcpStream,
+fn query_param(full_path: &str, key: &str) -> Option<String> {
+    let qs = full_path.split_once('?')?.1;
+    for pair in qs.split('&') {
+        if let Some((k, v)) = pair.split_once('=') {
+            if k == key {
+                return Some(url_decode_basic(v));
+            }
+        }
+    }
+    None
+}
+
+fn url_decode_basic(s: &str) -> String {
+    let bytes = s.as_bytes();
+    let mut out = Vec::with_capacity(bytes.len());
+    let mut i = 0;
+    while i < bytes.len() {
+        if bytes[i] == b'+' {
+            out.push(b' ');
+            i += 1;
+        } else if bytes[i] == b'%' && i + 2 < bytes.len() {
+            if let Ok(hex_str) = std::str::from_utf8(&bytes[i + 1..i + 3]) {
+                if let Ok(b) = u8::from_str_radix(hex_str, 16) {
+                    out.push(b);
+                    i += 3;
+                    continue;
+                }
+            }
+            out.push(bytes[i]);
+            i += 1;
+        } else {
+            out.push(bytes[i]);
+            i += 1;
+        }
+    }
+    String::from_utf8_lossy(&out).to_string()
+}
+
+fn write_json<W: Write>(
+    stream: &mut W,
     status: &str,
     body: &str,
     next_csrf: Option<&str>,
@@ -783,7 +1003,7 @@ fn write_json(
     stream.write_all(resp.as_bytes())
 }
 
-fn write_html(stream: &mut TcpStream, html: &str) -> std::io::Result<()> {
+fn write_html<W: Write>(stream: &mut W, html: &str) -> std::io::Result<()> {
     let resp = format!(
         "HTTP/1.1 200 OK\r\nContent-Type: text/html; charset=utf-8\r\nContent-Length: {}\r\nCache-Control: no-store\r\n{}Connection: close\r\n\r\n{}",
         html.len(),

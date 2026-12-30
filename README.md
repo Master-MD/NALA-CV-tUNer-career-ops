@@ -2,11 +2,11 @@
   <img src="assets/nala-cv-tuner-512.png" alt="NALA-CV-tUnEr Official Icon" width="136" height="136">
 </p>
 
-# 🦀🛡️ NALA-CV-tUNer-career-ops (`v2.1.0-nala.6.6.6`) — 100% Pure Safe Rust Core & Native Tri-OS Edition
+# 🦀🛡️ NALA-CV-tUNer-career-ops (`v3.0.0-nala.6.6.6`) — 100% Pure Safe Rust Core & Native Tri-OS Edition
 
 [English](README.md) · [Deutsch](README.de.md) · [Français](README.fr.md) · [Italiano](README.it.md) · [Rumantsch](README.rm.md) · [5-Lang Caveman](docs/CAVEMAN_GUIDE_5LANG.md) · [FAQ (5 Lang)](docs/FAQ_5LANG.md) · [Installer Guide](docs/INSTALLER_GUIDE_5LANG.md) · [Legal Disclaimer](docs/LEGAL_DISCLAIMER_5LANG.md) · [Third-Party Licenses](THIRD_PARTY_LICENSES.md) · [Upstream LICENSE](LICENSE) · [TRADEMARK](TRADEMARK.md)
 
-> **v2.1.0-nala.6.6.6 Upgrade:** Official Tri-OS App Icon (`AppIcon.icns`, Linux 256px hicolor, Windows `.ico`, Studio `/icon.png`), **Developer / Lab (BETA) Mode `OFF` by default** (fail-closed `403` on `/api/dream/*`), **Photo-tUnEr (`NALA-iMaGe`)** Local-First ComfyUI Discovery + Tri-OS Setup Wizard, **5-Language MIT `"AS IS"` Legal Disclaimer** (zero job warranty, 100% user responsibility), clean upstream `career-ops` MIT & `TRADEMARK.md` attribution, Zero Python (`0.0%`), `#![forbid(unsafe_code)]`, 0 external Rust crates (`rust/nala-cv-tuner-rs`, `16.56 µs`/eval on M4 Max, `12/12` Rust tests PASS), **14 MCP Tools**, and **`sHeriFF` Hardening** (`CVE-2026-88061`, `GHSA-x4g9-f33j-wx96`, `GHSA-rm8h-2825-ww26`, **0 PII**).
+> **v3.0.0-nala.6.6.6 Upgrade:** Official Tri-OS App Icon (`AppIcon.icns`, Linux 256px hicolor, Windows `.ico`, Studio `/icon.png`), **Developer / Lab (BETA) Mode `OFF` by default** (fail-closed `403` on `/api/dream/*`), **Photo-tUnEr (`NALA-iMaGe`)** Local-First ComfyUI Discovery + Tri-OS Setup Wizard, **5-Language MIT `"AS IS"` Legal Disclaimer** (zero job warranty, 100% user responsibility), clean upstream `career-ops` MIT & `TRADEMARK.md` attribution, Zero Python (`0.0%`), `#![forbid(unsafe_code)]`, 0 external Rust crates (`rust/nala-cv-tuner-rs`, `16.56 µs`/eval on M4 Max, `12/12` Rust tests PASS), **14 MCP Tools**, and **`sHeriFF` Hardening** (`CVE-2026-88061`, `GHSA-x4g9-f33j-wx96`, `GHSA-rm8h-2825-ww26`, **0 PII**).
 
 ---
 

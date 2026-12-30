@@ -19,6 +19,7 @@ use std::path::Path;
 pub struct AppSettings {
     pub developer_mode: bool,
     pub legal_accepted: bool,
+    pub shared_map_consent: bool,
     pub comfyui_endpoint: String,
     pub nala_brain_mcp_url: String,
     pub operating_mode: String,
@@ -29,6 +30,7 @@ impl Default for AppSettings {
         Self {
             developer_mode: false,
             legal_accepted: false,
+            shared_map_consent: false,
             comfyui_endpoint: String::new(),
             nala_brain_mcp_url: String::new(),
             operating_mode: "Easy (Zero-Dep Rust Sandbox)".to_string(),
@@ -47,6 +49,9 @@ pub fn load_settings(data_dir: &Path) -> AppSettings {
     }
     if let Some(l) = extract_json_bool(&txt, "legal_accepted") {
         cfg.legal_accepted = l;
+    }
+    if let Some(sm) = extract_json_bool(&txt, "shared_map_consent") {
+        cfg.shared_map_consent = sm;
     }
     let ce = extract_json_str(&txt, "comfyui_endpoint");
     if !ce.is_empty() {
@@ -70,7 +75,7 @@ pub fn save_settings(data_dir: &Path, cfg: &AppSettings) -> Result<(), String> {
     }
     if !cfg.nala_brain_mcp_url.trim().is_empty() {
         validate_external_url_no_ssrf(&cfg.nala_brain_mcp_url, true)
-            .map_err(|e| format!("Invalid NALA-bRaiN MCP URL ({e})"))?;
+            .map_err(|e| format!("Invalid NALA Core MCP URL ({e})"))?;
     }
     fs::create_dir_all(data_dir).map_err(|e| format!("mkdir settings dir: {e}"))?;
     let json = settings_to_json(cfg);
@@ -84,11 +89,12 @@ pub fn save_settings(data_dir: &Path, cfg: &AppSettings) -> Result<(), String> {
 pub fn settings_to_json(cfg: &AppSettings) -> String {
     format!(
         concat!(
-            "{{\"ok\":true,\"developer_mode\":{},\"legal_accepted\":{},",
+            "{{\"ok\":true,\"developer_mode\":{},\"legal_accepted\":{},\"shared_map_consent\":{},",
             "\"comfyui_endpoint\":\"{}\",\"nala_brain_mcp_url\":\"{}\",\"operating_mode\":\"{}\"}}"
         ),
         cfg.developer_mode,
         cfg.legal_accepted,
+        cfg.shared_map_consent,
         json_esc(&cfg.comfyui_endpoint),
         json_esc(&cfg.nala_brain_mcp_url),
         json_esc(&cfg.operating_mode)
@@ -97,7 +103,7 @@ pub fn settings_to_json(cfg: &AppSettings) -> String {
 
 /// Evaluates Photo-tUnEr (`NALA-iMaGe` / ComfyUI) connectivity in strict Local-First priority:
 /// 1. Local ComfyUI on `127.0.0.1:8188` or `127.0.0.1:7860`
-/// 2. Opt-In NALA-OS / NALA-bRaiN ComfyUI or MCP Bridge (`NALA_COMFYUI_ENDPOINT` / Settings / `:18700`)
+/// 2. Opt-In NALA-OS / NALA Core ComfyUI or MCP Bridge (`NALA_COMFYUI_ENDPOINT` / Settings / `:18700`)
 /// 3. Standalone fallback -> offers clean, non-destructive Tri-OS ComfyUI Setup Wizard instructions.
 pub fn build_photo_tuner_status_json(cfg: &AppSettings) -> String {
     let hal = scan_hal();
@@ -145,14 +151,14 @@ pub fn build_photo_tuner_status_json(cfg: &AppSettings) -> String {
                 cfg.nala_brain_mcp_url.clone()
             },
             true,
-            "NALA-bRaiN MCP-Brücke erkannt — Photo-tUnEr kann Portraits über deine lokale NALA-OS ComfyUI-Instanz anfragen.".to_string(),
+            "NALA Core MCP-Brücke erkannt — Photo-tUnEr kann Portraits über deine lokale NALA-OS ComfyUI-Instanz anfragen.".to_string(),
         )
     } else {
         (
             "not_installed_standalone",
             String::new(),
             false,
-            "Kein lokales ComfyUI und kein NALA-OS / NALA-bRaiN verbunden. Photo-tUnEr ist optional pausiert (alle CV-Studio-, Vault- & ATS-Funktionen laufen 100 % eigenständig). Nutze den Tri-OS ComfyUI Setup-Wizard unten oder verbinde NALA-bRaiN via MCP.".to_string(),
+            "Kein lokales ComfyUI und kein NALA-OS / NALA Core MCP verbunden. Photo-tUnEr ist optional pausiert (alle CV-Studio-, Vault- & ATS-Funktionen laufen 100 % eigenständig). Nutze den Tri-OS ComfyUI Setup-Wizard unten oder verbinde NALA Core via MCP.".to_string(),
         )
     };
 
@@ -179,7 +185,7 @@ pub fn build_photo_tuner_status_json(cfg: &AppSettings) -> String {
     } else if hal.hardware.total_ram_gb >= 12.0 {
         format!("{:.0} GB RAM erkannt: SDXL-Turbo / GGUF-Q4 Portrait-Workflows empfohlen.", hal.hardware.total_ram_gb)
     } else {
-        format!("{:.0} GB RAM erkannt: Kompakter SD1.5 / Remote NALA-bRaiN MCP-Modus empfohlen.", hal.hardware.total_ram_gb)
+        format!("{:.0} GB RAM erkannt: Kompakter SD1.5 / Remote NALA Core MCP-Modus empfohlen.", hal.hardware.total_ram_gb)
     };
 
     format!(

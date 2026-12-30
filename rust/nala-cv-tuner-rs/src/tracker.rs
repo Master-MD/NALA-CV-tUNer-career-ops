@@ -27,6 +27,7 @@ pub struct ApplicationEntry {
     pub next_followup_days: i64,
     pub notes: String,
     pub updated_unix: u64,
+    pub discard_reason: String, // career-ops #10241: "" | role | industry | product | compensation | location | culture | closed
 }
 
 #[derive(Clone, Debug)]
@@ -75,6 +76,7 @@ pub fn load_tracker(data_dir: &Path) -> Vec<ApplicationEntry> {
             next_followup_days: cols[8].parse::<i64>().unwrap_or(7),
             notes: cols[9].to_string(),
             updated_unix: cols[10].parse::<u64>().unwrap_or(0),
+            discard_reason: cols.get(11).copied().unwrap_or("").to_string(),
         });
     }
     if rows.is_empty() {
@@ -99,6 +101,7 @@ fn seed_demo_entries() -> Vec<ApplicationEntry> {
             next_followup_days: 5,
             notes: "Evidence-Lock 100% verified; awaiting human 2-click review before manual submit.".to_string(),
             updated_unix: ts,
+            discard_reason: String::new(),
         },
         ApplicationEntry {
             id: "APP-002".to_string(),
@@ -112,6 +115,7 @@ fn seed_demo_entries() -> Vec<ApplicationEntry> {
             next_followup_days: 2,
             notes: "Panel interview in 36h (Urgency < 48h active). Safe Interview Pack ready.".to_string(),
             updated_unix: ts,
+            discard_reason: String::new(),
         },
     ]
 }
@@ -122,15 +126,15 @@ pub fn save_tracker(data_dir: &Path, entries: &[ApplicationEntry]) -> Result<(),
 
     // 1. Canonical TSV (atomic rename)
     let mut tsv = String::from(
-        "id\tcompany\trole\turl\tscore\tgrade\tstatus\tdeadline_hours\tnext_followup_days\tnotes\tupdated_unix\n",
+        "id\tcompany\trole\turl\tscore\tgrade\tstatus\tdeadline_hours\tnext_followup_days\tnotes\tupdated_unix\tdiscard_reason\n",
     );
     // 2. Canonical Markdown table (career-ops compatible applications.md)
     let mut md = String::from(
-        "# NALA-CV-tUnEr Canonical Application Tracker\n\n| ID | Company | Role | Score | Grade | Status | Deadline (h) | Follow-Up (d) | Notes |\n| :--- | :--- | :--- | ---: | :--- | :--- | ---: | ---: | :--- |\n",
+        "# NALA-CV-tUnEr Canonical Application Tracker\n\n| ID | Company | Role | Score | Grade | Status | Discard | Deadline (h) | Follow-Up (d) | Notes |\n| :--- | :--- | :--- | ---: | :--- | :--- | :--- | ---: | ---: | :--- |\n",
     );
     for e in entries {
         tsv.push_str(&format!(
-            "{}\t{}\t{}\t{}\t{:.2}\t{}\t{}\t{}\t{}\t{}\t{}\n",
+            "{}\t{}\t{}\t{}\t{:.2}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\n",
             clean_cell(&e.id),
             clean_cell(&e.company),
             clean_cell(&e.role),
@@ -141,16 +145,18 @@ pub fn save_tracker(data_dir: &Path, entries: &[ApplicationEntry]) -> Result<(),
             e.deadline_hours,
             e.next_followup_days,
             clean_cell(&e.notes),
-            e.updated_unix
+            e.updated_unix,
+            clean_cell(&e.discard_reason)
         ));
         md.push_str(&format!(
-            "| {} | {} | {} | {:.2} | {} | {} | {}h | {}d | {} |\n",
+            "| {} | {} | {} | {:.2} | {} | {} | {} | {}h | {}d | {} |\n",
             clean_cell(&e.id),
             clean_cell(&e.company),
             clean_cell(&e.role),
             e.score,
             clean_cell(&e.grade),
             normalize_status(&e.status),
+            clean_cell(&e.discard_reason),
             e.deadline_hours,
             e.next_followup_days,
             clean_cell(&e.notes).replace('|', "/")
@@ -169,8 +175,17 @@ pub fn save_tracker(data_dir: &Path, entries: &[ApplicationEntry]) -> Result<(),
     Ok(())
 }
 
-/// Upserts an entry, deduplicates by `(company.lower, role.lower)` or URL, and normalizes all statuses.
+/// Upserts an entry, enforces fail-closed `do_not_apply.txt` (#10471), deduplicates by
+/// `(company.lower, role.lower)` or URL, and normalizes all statuses.
 pub fn upsert_and_dedup(data_dir: &Path, entry: ApplicationEntry) -> Result<(Vec<ApplicationEntry>, usize), String> {
+    if crate::contract_swiss::is_company_on_do_not_apply(data_dir, &entry.company)
+        .map_err(|e| format!("Do-Not-Apply fail-closed (#10471): {e}"))?
+    {
+        return Err(format!(
+            "Company '{}' is on your local do_not_apply.txt list (#10471 fail-closed).",
+            entry.company
+        ));
+    }
     let mut list = load_tracker(data_dir);
     let mut updated = false;
     for existing in &mut list {
@@ -295,21 +310,25 @@ pub fn scan_public_ats_board(company: &str, board_type: &'static str, api_url: &
         }
     }
 
-    // 2. Fetch public read-only JSON feed (with 1 automatic retry on transient failure per #6675)
+    // 2. Fetch public read-only JSON feed (Workday 25s timeout #10461 + no-ALPN #7843 + 1 retry #6675)
+    let is_workday = api_url.to_ascii_lowercase().contains("workday");
+    let timeout_arg = if is_workday { "25" } else { "8" };
     let mut body = String::new();
     let mut ok = false;
     for _attempt in 0..2 {
-        if let Ok(out) = Command::new("curl")
-            .args([
-                "-sS",
-                "--max-time",
-                "5",
-                "-H",
-                "User-Agent: NALA-CV-tUnEr-RS/2.0 (Read-Only ATS Checker)",
-                api_url,
-            ])
-            .output()
-        {
+        let mut cmd = Command::new("curl");
+        cmd.args([
+            "-sS",
+            "--max-time",
+            timeout_arg,
+            "-H",
+            "User-Agent: NALA-CV-tUnEr-RS/3.0 (Read-Only ATS Checker)",
+        ]);
+        if is_workday {
+            cmd.arg("--no-alpn");
+        }
+        cmd.arg(api_url);
+        if let Ok(out) = cmd.output() {
             if out.status.success() && !out.stdout.is_empty() {
                 body = String::from_utf8_lossy(&out.stdout).to_string();
                 ok = true;
@@ -354,12 +373,39 @@ pub fn scan_public_ats_board(company: &str, board_type: &'static str, api_url: &
     }
 }
 
+/// Reply-to-Application Matcher (`career-ops #10452`): requires company match OR >= 2 distinct
+/// meaningful title tokens so one stray word never links the wrong application!
+pub fn match_reply_to_application<'a>(
+    entries: &'a [ApplicationEntry],
+    reply_subject_and_body: &str,
+) -> Option<&'a ApplicationEntry> {
+    let reply_l = reply_subject_and_body.to_ascii_lowercase();
+    let stop: HashSet<&str> = ["the", "and", "for", "with", "senior", "engineer", "manager", "role", "job", "team", "your", "application", "bewerbung", "stelle"].into_iter().collect();
+    let mut best: Option<(&ApplicationEntry, usize)> = None;
+    for e in entries {
+        let co_base = e.company.split('(').next().unwrap_or(&e.company).trim().to_ascii_lowercase();
+        let co_hit = co_base.len() >= 3 && reply_l.contains(&co_base);
+        let role_hits = e
+            .role
+            .to_ascii_lowercase()
+            .split(|c: char| !c.is_alphanumeric())
+            .filter(|w| w.len() >= 3 && !stop.contains(*w) && reply_l.contains(*w))
+            .collect::<HashSet<_>>()
+            .len();
+        let score = if co_hit { 3 + role_hits } else { role_hits };
+        if (co_hit || role_hits >= 2) && score > best.map(|b| b.1).unwrap_or(0) {
+            best = Some((e, score));
+        }
+    }
+    best.map(|b| b.0)
+}
+
 pub fn tracker_to_json(entries: &[ApplicationEntry]) -> String {
     let items: Vec<String> = entries
         .iter()
         .map(|e| {
             format!(
-                "{{\"id\":\"{}\",\"company\":\"{}\",\"role\":\"{}\",\"url\":\"{}\",\"score\":{:.2},\"grade\":\"{}\",\"status\":\"{}\",\"deadline_hours\":{},\"next_followup_days\":{},\"notes\":\"{}\",\"updated_unix\":{}}}",
+                "{{\"id\":\"{}\",\"company\":\"{}\",\"role\":\"{}\",\"url\":\"{}\",\"score\":{:.2},\"grade\":\"{}\",\"status\":\"{}\",\"discard_reason\":\"{}\",\"deadline_hours\":{},\"next_followup_days\":{},\"notes\":\"{}\",\"updated_unix\":{}}}",
                 json_esc(&e.id),
                 json_esc(&e.company),
                 json_esc(&e.role),
@@ -367,6 +413,7 @@ pub fn tracker_to_json(entries: &[ApplicationEntry]) -> String {
                 e.score,
                 json_esc(&e.grade),
                 json_esc(&e.status),
+                json_esc(&e.discard_reason),
                 e.deadline_hours,
                 e.next_followup_days,
                 json_esc(&e.notes),
@@ -402,10 +449,14 @@ mod tests {
             next_followup_days: 5,
             notes: "Initial".to_string(),
             updated_unix: now_unix(),
+            discard_reason: String::new(),
         };
         let (list, _) = upsert_and_dedup(&dir, e1).expect("upsert ok");
         assert!(has_urgent_deadline(&list));
         assert!(list.iter().any(|x| x.id == "APP-100" && x.status == "Applied"));
+        // #10452: one stray word "Engineer" must NOT match; company + role matches cleanly
+        assert!(match_reply_to_application(&list, "Thanks for applying as Engineer").is_none());
+        assert!(match_reply_to_application(&list, "Interview update from Swiss Rust AG for Staff Rust").is_some());
 
         let after = record_debrief(&dir, "APP-100", Some(4.8), "Interview", "Great technical round", 3)
             .expect("debrief ok");

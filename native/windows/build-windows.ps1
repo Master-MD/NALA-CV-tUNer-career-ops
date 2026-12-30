@@ -6,6 +6,7 @@ $Dist = Join-Path $Root "dist\win-x64"
 New-Item -ItemType Directory -Force -Path $Dist | Out-Null
 
 Push-Location $Root
+$env:RUSTFLAGS = "--remap-path-prefix=$env:USERPROFILE=/nala-build --remap-path-prefix=$Root=/src -D warnings"
 cargo test
 cargo build --release
 $Bin = Join-Path $Root "target\release\nala-cv-tuner-rs.exe"
